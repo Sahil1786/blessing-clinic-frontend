@@ -25,7 +25,7 @@ import CartDrawer from "./components/CartDrawer";
 import CheckoutModal from "./components/CheckoutModal";
 import OrdersModal from "./components/OrdersModal";
 import ProductDetailModal from "./components/ProductDetailModal";
-import ProductCard from "./components/ProductCard";
+import ProductCard, { productCategories } from "./components/ProductCard";
 import StoreLogo from "./components/StoreLogo";
 import { useStoreBranding } from "./useStoreBranding";
 
@@ -182,16 +182,17 @@ function Storefront() {
   }, [toast]);
 
   const categories = useMemo(() => {
-    const unique = [...new Set(products.map((product) => product.category).filter(Boolean))];
+    const unique = [...new Set(products.flatMap(productCategories))];
     return ["Everything", ...unique];
   }, [products]);
 
   const filteredProducts = useMemo(() => {
     const normalizedQuery = query.trim().toLowerCase();
     return products.filter((product) => {
-      const matchesCategory = category === "Everything" || product.category === category;
+      const productCategoryNames = productCategories(product);
+      const matchesCategory = category === "Everything" || productCategoryNames.includes(category);
       const matchesQuery = !normalizedQuery ||
-        `${product.name} ${product.description || ""} ${product.category || ""}`
+        `${product.name} ${product.description || ""} ${productCategoryNames.join(" ")}`
           .toLowerCase()
           .includes(normalizedQuery);
       return matchesCategory && matchesQuery;

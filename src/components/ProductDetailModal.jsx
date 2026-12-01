@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { ArrowLeft, ArrowRight, ShoppingBag, X } from "lucide-react";
-import { money, productPrice } from "./ProductCard";
+import { money, productCategories, productExternalUrl, productPrice } from "./ProductCard";
 
 export default function ProductDetailModal({ product, onClose, onAdd, onBuy }) {
   const images = product.imageUrls?.length
@@ -11,6 +11,8 @@ export default function ProductDetailModal({ product, onClose, onAdd, onBuy }) {
   const [activeIndex, setActiveIndex] = useState(0);
   const currentImage = images[activeIndex];
   const isVideo = product.mediaType === "video" && !product.imageUrls?.length;
+  const categories = productCategories(product);
+  const externalUrl = productExternalUrl(product);
 
   function move(direction) {
     setActiveIndex((index) => (index + direction + images.length) % images.length);
@@ -61,7 +63,7 @@ export default function ProductDetailModal({ product, onClose, onAdd, onBuy }) {
           )}
         </div>
         <div className="product-detail-copy">
-          <span className="eyebrow">{product.category || "AN ARCANE FIND"}</span>
+          <span className="eyebrow">{categories.length ? categories.join(" · ") : "AN ARCANE FIND"}</span>
           <h2 id="product-detail-title" className="mt-3 font-display text-3xl font-semibold leading-tight tracking-[-.05em] sm:text-4xl">{product.name}</h2>
           <p className="mt-3 text-xl font-semibold">{money(productPrice(product))}<span className="ml-2 text-xs font-medium text-muted">incl. GST</span></p>
           {product.description ? (
@@ -73,6 +75,7 @@ export default function ProductDetailModal({ product, onClose, onAdd, onBuy }) {
           <div className="mt-8 flex flex-wrap gap-3">
             <button type="button" className="button-primary" onClick={() => onAdd(product)}><ShoppingBag size={16} /> Add to bag</button>
             <button type="button" className="button-secondary" onClick={() => onBuy(product)}>Buy now <ArrowRight size={16} /></button>
+            {externalUrl && <a className="button-secondary" href={externalUrl} target="_blank" rel="noopener noreferrer">Product demo video <ArrowRight size={16} /></a>}
           </div>
           <p className="mt-4 text-xs text-muted">Cash on delivery available · Shipping shown at checkout</p>
         </div>

@@ -21,10 +21,30 @@ export function productPrice(product) {
   return basePricePaise + Math.round((basePricePaise * gstRate) / 100);
 }
 
+export function productCategories(product) {
+  const categories = [
+    ...(Array.isArray(product.categories) ? product.categories : []),
+    ...(product.category ? [product.category] : []),
+  ];
+  return [...new Set(categories.filter((category) => typeof category === "string" && category.trim()).map((category) => category.trim()))];
+}
+
+export function productExternalUrl(product) {
+  if (typeof product.externalUrl !== "string" || !product.externalUrl.trim()) return "";
+  try {
+    const url = new URL(product.externalUrl);
+    return ["http:", "https:"].includes(url.protocol) ? url.href : "";
+  } catch {
+    return "";
+  }
+}
+
 export default function ProductCard({ product, index, busy, onAdd, onBuy, onView }) {
   const stock = product.availableStock ?? product.stock ?? product.quantity ?? 0;
   const price = productPrice(product);
   const imageUrl = product.imageUrls?.[0] || product.imageUrl;
+  const categories = productCategories(product);
+  const externalUrl = productExternalUrl(product);
   const hasGallery = (product.imageUrls?.length || (product.imageUrl ? 1 : 0)) > 1;
   const isNew = product.createdAt && Date.now() - new Date(product.createdAt).getTime() < 30 * 24 * 60 * 60 * 1000;
 
@@ -57,10 +77,14 @@ export default function ProductCard({ product, index, busy, onAdd, onBuy, onView
           </div>
         )}
         {hasGallery && <span className="product-image-count">{product.imageUrls?.length || 1} images</span>}
-        {product.category && (
-          <span className="absolute left-4 top-4 rounded-full bg-white/85 px-3 py-1 text-[10px] font-bold uppercase tracking-[.15em] text-leaf backdrop-blur">
-            {product.category}
-          </span>
+        {categories.length > 0 && (
+          <div className="absolute left-3 top-3 flex max-w-[75%] flex-wrap gap-1">
+            {categories.map((item) => (
+              <span key={item} className="rounded-full bg-white/85 px-2.5 py-1 text-[9px] font-bold uppercase tracking-[.1em] text-leaf backdrop-blur">
+                {item}
+              </span>
+            ))}
+          </div>
         )}
         {isNew && <span className="absolute right-4 top-4 rounded-full bg-[#302449]/85 px-3 py-1 text-[9px] font-bold uppercase tracking-[.15em] text-white">New</span>}
         <button
@@ -82,7 +106,10 @@ export default function ProductCard({ product, index, busy, onAdd, onBuy, onView
           <p className="mt-1 line-clamp-2 min-h-10 text-[12px] leading-5 text-muted">
             {product.description || "A considered essential for everyday living."}
           </p>
-          <button type="button" className="product-details-link mt-2" onClick={() => onView(product)}>Discover details <ArrowUpRight size={13} /></button>
+          <div className="mt-2 flex flex-wrap gap-x-3 gap-y-1">
+            <button type="button" className="product-details-link" onClick={() => onView(product)}>Discover details <ArrowUpRight size={13} /></button>
+            {externalUrl && <a className="product-details-link" href={externalUrl} target="_blank" rel="noopener noreferrer">Product demo video <ArrowUpRight size={13} /></a>}
+          </div>
         </div>
         <div className="shrink-0 text-right">
           <span className="block pt-0.5 text-sm font-semibold text-ink">{money(price)}</span>

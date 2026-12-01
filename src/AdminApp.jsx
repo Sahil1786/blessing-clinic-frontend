@@ -152,7 +152,8 @@ function ProductEditor({ product, onClose, onSave }) {
   const [form, setForm] = useState({
     name: product?.name || "",
     description: product?.description || "",
-    category: product?.category || "",
+    category: product?.categories?.length ? product.categories.join(", ") : product?.category || "",
+    externalUrl: product?.externalUrl || "",
     price: product ? String(product.pricePaise != null ? product.pricePaise / 100 : product.price || "") : "",
     gstRate: String(product?.gstRate ?? 18),
     hsnCode: product?.hsnCode || "9983",
@@ -191,7 +192,10 @@ function ProductEditor({ product, onClose, onSave }) {
       const body = new FormData();
       body.set("name", form.name.trim());
       body.set("description", form.description.trim());
-      body.set("category", form.category.trim());
+      const categories = form.category.split(",").map((category) => category.trim()).filter(Boolean);
+      body.set("categories", JSON.stringify(categories));
+      body.set("category", categories[0] || "");
+      body.set("externalUrl", form.externalUrl.trim());
       body.set("pricePaise", String(Math.round(Number(form.price) * 100)));
       body.set("gstRate", form.gstRate);
       body.set("hsnCode", form.hsnCode.trim());
@@ -216,8 +220,9 @@ function ProductEditor({ product, onClose, onSave }) {
         <form className="mt-6 grid gap-4 sm:grid-cols-2" onSubmit={submit}>
           <div className="sm:col-span-2"><label className="admin-label" htmlFor="product-name">Product name</label><input id="product-name" className="admin-input" name="name" value={form.name} onChange={update} required /></div>
           <div className="sm:col-span-2"><label className="admin-label" htmlFor="product-description">Description</label><textarea id="product-description" className="admin-input min-h-24 py-3" name="description" value={form.description} onChange={update} rows={3} /></div>
-          <div><label className="admin-label" htmlFor="product-category">Category</label><input id="product-category" className="admin-input" name="category" value={form.category} onChange={update} placeholder="Accessories" /></div>
+          <div><label className="admin-label" htmlFor="product-category">Categories</label><input id="product-category" className="admin-input" name="category" value={form.category} onChange={update} placeholder="Accessories, Home" /><p className="mt-1 text-[10px] text-slate-400">Separate categories with commas.</p></div>
           <div><label className="admin-label" htmlFor="product-price">Price (₹ before GST)</label><input id="product-price" className="admin-input" name="price" type="number" min="0.01" step="0.01" value={form.price} onChange={update} required /></div>
+          <div className="sm:col-span-2"><label className="admin-label" htmlFor="product-external-url">Product link URL <span className="font-normal text-slate-400">(optional)</span></label><input id="product-external-url" className="admin-input" name="externalUrl" type="url" maxLength={2048} value={form.externalUrl} onChange={update} placeholder="https://example.com/product" /></div>
           {!product && <div><label className="admin-label" htmlFor="product-stock">Opening stock</label><input id="product-stock" className="admin-input" name="stock" type="number" min="0" step="1" value={form.stock} onChange={update} required /></div>}
           {product && <p className="self-end text-[10px] leading-4 text-slate-400">Use Products & stock to record received inventory and adjustments.</p>}
           <div>
@@ -850,6 +855,7 @@ function CouponManager() {
     expiresAt: "",
     isActive: true,
     isVisible: true,
+    isOneTime: false,
   });
 
   const loadCoupons = useCallback(async () => {
@@ -884,6 +890,7 @@ function CouponManager() {
           expiresAt: form.expiresAt ? new Date(form.expiresAt).toISOString() : null,
           isActive: form.isActive,
           isVisible: form.isVisible,
+          isOneTime: form.isOneTime,
         },
       });
       setForm({
@@ -895,6 +902,7 @@ function CouponManager() {
         expiresAt: "",
         isActive: true,
         isVisible: true,
+        isOneTime: false,
       });
       setNotice("Coupon added to the database.");
       await loadCoupons();
@@ -937,6 +945,7 @@ function CouponManager() {
           <div className="flex flex-wrap gap-5 sm:col-span-2 lg:col-span-3">
             <label className="flex items-center gap-2 text-xs text-slate-600"><input type="checkbox" checked={form.isActive} onChange={(event) => setForm((current) => ({ ...current, isActive: event.target.checked }))} /> Active and redeemable</label>
             <label className="flex items-center gap-2 text-xs text-slate-600"><input type="checkbox" checked={form.isVisible} onChange={(event) => setForm((current) => ({ ...current, isVisible: event.target.checked }))} /> Show in checkout offers</label>
+            <label className="flex items-center gap-2 text-xs text-slate-600"><input type="checkbox" checked={form.isOneTime} onChange={(event) => setForm((current) => ({ ...current, isOneTime: event.target.checked }))} /> One use per customer</label>
           </div>
           <button type="submit" className="admin-primary sm:col-span-2 lg:col-span-3 lg:justify-self-start" disabled={busyId === "new"}>{busyId === "new" ? <LoaderCircle size={15} className="animate-spin" /> : <Plus size={15} />} Add coupon</button>
         </form>
@@ -955,7 +964,7 @@ function CouponManager() {
                   <tr key={coupon.id}>
                     <td><span className="font-semibold">{coupon.code}</span>{coupon.expiresAt && <p className="mt-1 text-[10px] text-slate-400">Expires {new Date(coupon.expiresAt).toLocaleDateString("en-IN")}</p>}</td>
                     <td>{coupon.type === "PERCENT" ? `${coupon.value}%` : money(coupon.value)}<p className="mt-1 text-[10px] text-slate-400">Min. {money(coupon.minOrderPaise)}</p></td>
-                    <td>{coupon.usedCount}{coupon.usageLimit ? ` / ${coupon.usageLimit}` : " / unlimited"}</td>
+                    <td>{coupon.usedCount}{coupon.usageLimit ? ` / ${coupon.usageLimit}` : " / unlimited"}{coupon.isOneTime && <p className="mt-1 text-[10px] text-violet-600">Once per customer</p>}</td>
                     <td><button type="button" className={`admin-mini-action ${coupon.isActive ? "text-emerald-700" : "text-slate-500"}`} disabled={busyId === coupon.id} onClick={() => updateCoupon(coupon, { isActive: !coupon.isActive }, coupon.isActive ? "paused" : "activated")}>{coupon.isActive ? "Active" : "Paused"}</button></td>
                     <td><button type="button" className={`admin-mini-action ${isVisible ? "text-violet-700" : "text-slate-500"}`} disabled={busyId === coupon.id} onClick={() => updateCoupon(coupon, { isVisible: !isVisible }, isVisible ? "hidden from offers" : "shown in offers")}>{isVisible ? "Shown" : "Hidden"}</button></td>
                   </tr>
@@ -977,10 +986,22 @@ function DeliverySettings({ onSettingsSaved }) {
   const [cod, setCod] = useState("");
   const [brandName, setBrandName] = useState("");
   const [logoUrl, setLogoUrl] = useState("");
+  const [logoFile, setLogoFile] = useState(null);
+  const [logoPreviewUrl, setLogoPreviewUrl] = useState("");
   const [loading, setLoading] = useState(true);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
   const [notice, setNotice] = useState("");
+
+  useEffect(() => {
+    if (!logoFile) {
+      setLogoPreviewUrl(logoUrl);
+      return undefined;
+    }
+    const previewUrl = URL.createObjectURL(logoFile);
+    setLogoPreviewUrl(previewUrl);
+    return () => URL.revokeObjectURL(previewUrl);
+  }, [logoFile, logoUrl]);
 
   function settingsErrorMessage(requestError) {
     return requestError.status === 404
@@ -1010,16 +1031,21 @@ function DeliverySettings({ onSettingsSaved }) {
     setError("");
     setNotice("");
     try {
+      const body = new FormData();
+      body.set("settings", JSON.stringify({
+        shippingChargePaise: Math.round(Number(shipping) * 100),
+        codChargePaise: Math.round(Number(cod) * 100),
+        brandName,
+        logoUrl,
+      }));
+      if (logoFile) body.set("logo", logoFile);
       const result = await api("/admin/store-settings", {
         method: "PUT",
-        body: {
-          shippingChargePaise: Math.round(Number(shipping) * 100),
-          codChargePaise: Math.round(Number(cod) * 100),
-          brandName,
-          logoUrl,
-        },
+        body,
       });
       setSettings(result.settings);
+      setLogoFile(null);
+      setLogoUrl(result.settings.logoUrl || "");
       onSettingsSaved(result.settings);
       setNotice("Store settings saved. The new branding is now live across the shop.");
     } catch (requestError) {
@@ -1045,9 +1071,23 @@ function DeliverySettings({ onSettingsSaved }) {
           </div>
           <label className="block"><span className="admin-label">Store name</span><input className="admin-input max-w-sm" type="text" maxLength="80" value={brandName} onChange={(event) => setBrandName(event.target.value)} required /></label>
           <div className="flex flex-col gap-3 sm:flex-row sm:items-end">
-            <label className="block min-w-0 flex-1"><span className="admin-label">Logo image URL (HTTPS)</span><input className="admin-input max-w-xl" type="url" maxLength="2048" placeholder="https://example.com/logo.png" value={logoUrl} onChange={(event) => setLogoUrl(event.target.value)} /><span className="mt-1 block text-[10px] text-slate-400">Use a public HTTPS image URL. Leave empty to use the default icon.</span></label>
+            <div className="min-w-0 flex-1">
+              <label className="admin-label" htmlFor="brand-logo-upload">Brand logo image</label>
+              <input id="brand-logo-upload" className="admin-input max-w-xl" type="file" accept="image/jpeg,image/png,image/webp,image/gif" onChange={(event) => {
+                const file = event.target.files?.[0] || null;
+                if (file && file.size > 5 * 1024 * 1024) {
+                  setError("Brand logo must be 5 MB or smaller.");
+                  event.target.value = "";
+                  return;
+                }
+                setError("");
+                setLogoFile(file);
+              }} />
+              <span className="mt-1 block text-[10px] text-slate-400">Upload a JPEG, PNG, WEBP, or GIF (up to 5 MB). It will be stored securely in Cloudinary.</span>
+              {logoUrl && <div className="mt-2 flex flex-wrap items-center gap-2"><span className="max-w-xl truncate text-[10px] text-slate-500">{logoUrl}</span><button type="button" className="admin-mini-action text-rose-700" onClick={() => { setLogoUrl(""); setLogoFile(null); }}>Remove logo</button></div>}
+            </div>
             <div className="flex h-14 w-14 shrink-0 items-center justify-center overflow-hidden rounded-xl border border-slate-200 bg-slate-50 text-violet-700">
-              {logoUrl ? <img src={logoUrl} alt="Store logo preview" className="h-full w-full object-contain" /> : <Sparkles size={22} />}
+              {logoPreviewUrl ? <img src={logoPreviewUrl} alt="Store logo preview" className="h-full w-full object-contain" /> : <Sparkles size={22} />}
             </div>
           </div>
           <div className="border-t border-slate-100 pt-4">
@@ -1264,14 +1304,29 @@ export default function AdminApp() {
 
   const filteredProducts = useMemo(() => {
     const normalized = search.trim().toLowerCase();
-    return products.filter((product) => !normalized || `${product.name} ${product.category || ""}`.toLowerCase().includes(normalized));
+    return products.filter((product) => !normalized || `${product.name} ${(product.categories || []).join(" ")} ${product.category || ""}`.toLowerCase().includes(normalized));
   }, [products, search]);
 
   async function saveProduct(body, productId) {
-    await api(productId ? `/admin/products/${productId}` : "/admin/products", {
+    const result = await api(productId ? `/admin/products/${productId}` : "/admin/products", {
       method: productId ? "PUT" : "POST",
       body,
     });
+    const requestedCategories = JSON.parse(body.get("categories") || "[]");
+    const rawRequestedUrl = String(body.get("externalUrl") || "").trim();
+    const requestedUrl = rawRequestedUrl ? new URL(rawRequestedUrl).href : "";
+    const savedCategories = Array.isArray(result.product?.categories)
+      ? result.product.categories
+      : result.product?.category
+        ? [result.product.category]
+        : [];
+    const missingFeatures =
+      (requestedCategories.length > 1 &&
+        requestedCategories.some((category) => !savedCategories.includes(category))) ||
+      (requestedUrl && result.product?.externalUrl !== requestedUrl);
+    if (missingFeatures) {
+      throw new Error("The backend did not save the demo video URL or all categories. Your editor is still open; redeploy the latest backend (Prisma Client now generates during install), then save again.");
+    }
     setNotice(productId ? "Product updated." : "New product added to the shop.");
     await refresh();
   }
@@ -1495,7 +1550,7 @@ export default function AdminApp() {
                       return (
                         <tr key={product.id}>
                           <td><div className="flex min-w-[190px] items-center gap-3"><div className="admin-product-thumb">{product.imageUrl ? <img src={product.imageUrl} alt="" /> : <Package size={17} />}</div><div><p className="max-w-[200px] truncate text-xs font-semibold text-slate-800">{product.name}</p><p className="mt-1 text-[10px] text-slate-400">{product.id.slice(-7)}</p></div></div></td>
-                          <td className="text-xs text-slate-500">{product.category || "Unsorted"}</td>
+                          <td className="text-xs text-slate-500">{product.categories?.length ? product.categories.join(", ") : product.category || "Unsorted"}</td>
                           <td className="whitespace-nowrap text-xs font-semibold">{money(grossPrice)}</td>
                           <td><span className={`admin-stock ${stock <= 5 ? "admin-stock-low" : ""}`}>{stock} units</span></td>
                           <td><form className="flex items-center gap-1.5" onSubmit={(event) => { event.preventDefault(); updateStock(product, Number(new FormData(event.currentTarget).get("stock"))); }}><input className="admin-stock-input" type="number" min="0" name="stock" defaultValue={stock} aria-label={`Set stock for ${product.name}`} /><button type="submit" className="admin-mini-button" disabled={busyId === product.id} title="Save stock"><Check size={13} /></button></form></td>

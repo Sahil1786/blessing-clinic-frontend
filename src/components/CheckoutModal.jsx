@@ -90,6 +90,15 @@ export default function CheckoutModal({ user, mode, product, quantity, payments,
   }, []);
 
   useEffect(() => {
+    if (!order) return undefined;
+    function closeOnEscape(event) {
+      if (event.key === "Escape") onClose();
+    }
+    window.addEventListener("keydown", closeOnEscape);
+    return () => window.removeEventListener("keydown", closeOnEscape);
+  }, [onClose, order]);
+
+  useEffect(() => {
     let active = true;
     api("/user/addresses")
       .then((result) => {
@@ -286,7 +295,7 @@ export default function CheckoutModal({ user, mode, product, quantity, payments,
               <div className="mt-3 flex justify-between text-sm text-muted"><span>Order total</span><span className="font-semibold text-ink">{money(order.totalAmountPaise)}</span></div>
             </div>
             <p className="mx-auto mt-5 max-w-sm text-sm leading-6 text-muted">{order.paymentMethod === "COD" ? "Your order is confirmed. Please pay the courier when it arrives." : "Your payment is confirmed and your order is on its way to fulfillment."}</p>
-            <button type="button" className="button-primary mx-auto mt-7" onClick={onClose}>Continue exploring <ArrowRight size={16} /></button>
+            <button type="button" className="button-primary mx-auto mt-7" onClick={onClose}>Close confirmation <X size={16} /></button>
           </div>
         ) : (
           <>

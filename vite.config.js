@@ -85,12 +85,32 @@ import react from "@vitejs/plugin-react";
 import { dirname, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 
-export default defineConfig(({ mode }) => {
+export default defineConfig(async ({ command, mode }) => {
   const frontendRoot = dirname(fileURLToPath(import.meta.url));
   const projectRoot = resolve(frontendRoot, "..");
   const localEnv = loadEnv(mode, frontendRoot, "VITE_");
-  
-  const backendOrigin = "https://e-com-rvs2.onrender.com";
+  const rootEnv = loadEnv(mode, projectRoot, "PORT");
+  const localBackendOrigin =
+    localEnv.VITE_BACKEND_ORIGIN || `http://localhost:${rootEnv.PORT || "3000"}`;
+  const remoteBackendOrigin = "https://e-com-rvs2.onrender.com";
+  let backendOrigin = remoteBackendOrigin;
+
+  if (command === "serve") {
+    try {
+      const response = await fetch(new URL("/health", localBackendOrigin), {
+        signal: AbortSignal.timeout(1500),
+      });
+      if (response.ok) {
+        backendOrigin = localBackendOrigin;
+      } else {
+        console.warn(`[vite] Local backend returned HTTP ${response.status}; using the Render backend.`);
+      }
+    } catch (error) {
+      console.warn(`[vite] Local backend is unavailable (${error.message}); using the Render backend.`);
+    }
+  }
+
+  console.info(`[vite] API proxy target: ${new URL(backendOrigin).origin}`);
 
   return {
     plugins: [
