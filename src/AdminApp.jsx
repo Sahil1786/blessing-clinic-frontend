@@ -12,8 +12,10 @@ import {
   CircleAlert,
   Clock3,
   CreditCard,
+  CalendarDays,
   Database,
   LayoutDashboard,
+  Leaf,
   LineChart,
   LoaderCircle,
   LogOut,
@@ -24,7 +26,6 @@ import {
   Settings2,
   ShieldCheck,
   ShoppingBag,
-  Sparkles,
   Tag,
   Truck,
   Upload,
@@ -34,12 +35,16 @@ import {
 import { api, downloadInvoice } from "./api";
 import { money } from "./components/ProductCard";
 import StoreLogo from "./components/StoreLogo";
+import ClinicAdminManager from "./components/ClinicAdminManager";
 import { useStoreBranding } from "./useStoreBranding";
 
 const navigation = [
   { key: "overview", label: "Overview & reports", icon: LayoutDashboard },
   { key: "analytics", label: "Analytics", icon: BarChart3 },
   { key: "orders", label: "Orders", icon: ShoppingBag },
+  { key: "clinicSessions", label: "One-to-one sessions", icon: CalendarDays },
+  { key: "clinicClasses", label: "Live classes", icon: CalendarDays },
+  { key: "clinicRegistrations", label: "Class registrations", icon: Users },
   { key: "customers", label: "Customers", icon: Users },
   { key: "products", label: "Products & stock", icon: Boxes },
   { key: "inventory", label: "Stock movement log", icon: Database },
@@ -106,11 +111,11 @@ function AdminSignIn({ onSignedIn, initialMessage }) {
 
   return (
     <div className="admin-login-shell">
-      <a href="/" className="admin-back-link"><ArrowLeft size={15} /> Back to the shop</a>
+      <a href="/" className="admin-back-link"><ArrowLeft size={15} /> Back to Blessing Clinic</a>
       <section className="admin-login-card">
-        <div className="admin-login-symbol"><Sparkles size={24} /></div>
-        <span className="admin-eyebrow">NAJU’S MAGIC SHOP · PRIVATE AREA</span>
-        <h1 className="admin-login-title">Your little corner<br />of the magic.</h1>
+        <div className="admin-login-symbol"><Leaf size={24} /></div>
+        <span className="admin-eyebrow">BLESSING CLINIC · ADMIN ACCESS</span>
+        <h1 className="admin-login-title">Your clinic,<br />with care.</h1>
         <p className="mt-3 text-sm leading-6 text-slate-500">Sign in with the administrator mobile number configured for your store.</p>
         {!otpSent ? (
           <form onSubmit={sendOtp} className="mt-8">
@@ -374,7 +379,7 @@ function AdminDashboard({ dashboard, orders, activityOrders, activitySearch, act
     const url = URL.createObjectURL(new Blob([csv], { type: "text/csv;charset=utf-8" }));
     const link = document.createElement("a");
     link.href = url;
-    link.download = `najus-magic-shop-collections-${reportFrom}-to-${reportTo}.csv`;
+    link.download = `blessing-clinic-collections-${reportFrom}-to-${reportTo}.csv`;
     link.click();
     link.remove();
     window.setTimeout(() => URL.revokeObjectURL(url), 1000);
@@ -1047,7 +1052,7 @@ function DeliverySettings({ onSettingsSaved }) {
       setLogoFile(null);
       setLogoUrl(result.settings.logoUrl || "");
       onSettingsSaved(result.settings);
-      setNotice("Store settings saved. The new branding is now live across the shop.");
+      setNotice("Clinic settings saved. The new branding is now live.");
     } catch (requestError) {
       setError(settingsErrorMessage(requestError));
     } finally {
@@ -1087,7 +1092,7 @@ function DeliverySettings({ onSettingsSaved }) {
               {logoUrl && <div className="mt-2 flex flex-wrap items-center gap-2"><span className="max-w-xl truncate text-[10px] text-slate-500">{logoUrl}</span><button type="button" className="admin-mini-action text-rose-700" onClick={() => { setLogoUrl(""); setLogoFile(null); }}>Remove logo</button></div>}
             </div>
             <div className="flex h-14 w-14 shrink-0 items-center justify-center overflow-hidden rounded-xl border border-slate-200 bg-slate-50 text-violet-700">
-              {logoPreviewUrl ? <img src={logoPreviewUrl} alt="Store logo preview" className="h-full w-full object-contain" /> : <Sparkles size={22} />}
+              {logoPreviewUrl ? <img src={logoPreviewUrl} alt="Store logo preview" className="h-full w-full object-contain" /> : <Leaf size={22} />}
             </div>
           </div>
           <div className="border-t border-slate-100 pt-4">
@@ -1440,7 +1445,7 @@ export default function AdminApp() {
   }
 
   if (checkingSession) {
-    return <div className="admin-loading"><LoaderCircle className="animate-spin text-violet-600" /><span>Opening your private shop...</span></div>;
+    return <div className="admin-loading"><LoaderCircle className="animate-spin text-emerald-700" /><span>Opening your clinic workspace...</span></div>;
   }
 
   if (!user) return <AdminSignIn initialMessage={authMessage} onSignedIn={(result) => { setUser(result.user); setSessionExpiresAt(result.expiresAt); setAuthMessage(""); setError(""); setLoading(true); }} />;
@@ -1452,10 +1457,10 @@ export default function AdminApp() {
       <aside className="admin-sidebar">
         <a href="/" className="admin-brand">
           <StoreLogo logoUrl={brand.logoUrl} className="admin-brand-icon" />
-          <span><strong>{brand.brandName}</strong><small>STOREKEEPER’S DESK</small></span>
+          <span><strong>{brand.brandName}</strong><small>CLINIC ADMIN</small></span>
         </a>
-        <div className="admin-store-chip"><span className="admin-live-dot" /> Store workspace <ChevronRight size={14} /></div>
-        <p className="admin-nav-caption">MANAGE YOUR MAGIC</p>
+        <div className="admin-store-chip"><span className="admin-live-dot" /> Clinic workspace <ChevronRight size={14} /></div>
+        <p className="admin-nav-caption">MANAGE THE CLINIC</p>
         <nav className="space-y-1">
           {navigation.map(({ key, label, icon: Icon }) => (
           <button key={key} type="button" className={`admin-nav-item ${activeTab === key ? "admin-nav-active" : ""}`} onClick={() => { setActiveTab(key); setSearch(""); if (key === "customers") setCustomerPage(1); }}>
@@ -1464,7 +1469,7 @@ export default function AdminApp() {
           ))}
         </nav>
         <div className="admin-sidebar-spacer" />
-        <div className="admin-sidebar-note"><Sparkles size={16} /><p>A small reminder: every order is a little bit of magic someone picked for themselves.</p></div>
+        <div className="admin-sidebar-note"><CalendarDays size={16} /><p>Thoughtful care starts with listening and making time for each person.</p></div>
         <div className="admin-profile">
           <div className="admin-avatar">{(user.name || "A").slice(0, 1).toUpperCase()}</div>
           <div className="min-w-0 flex-1"><p className="truncate text-xs font-semibold text-white">{user.name || "Store admin"}</p><p className="text-[10px] text-white/45">Administrator</p></div>
@@ -1489,9 +1494,9 @@ export default function AdminApp() {
         <div className="admin-content">
           <div className="mb-7 flex flex-col justify-between gap-4 sm:flex-row sm:items-end">
             <div>
-              <p className="admin-eyebrow">{activeTab === "overview" ? "YOUR STORE, AT A GLANCE" : activeTab === "analytics" ? "FOLLOW EVERY RUPEE AND ORDER" : activeTab === "orders" ? "FULFILL EVERY GOOD THING" : activeTab === "customers" ? "KNOW YOUR COMMUNITY" : activeTab === "coupons" ? "OFFERS FOR YOUR CUSTOMERS" : activeTab === "delivery" ? "SET YOUR STORE CHARGES" : activeTab === "inventory" ? "FOLLOW EACH UNIT IN AND OUT" : "KEEP YOUR COLLECTION FRESH"}</p>
-              <h1 className="mt-2 font-display text-3xl font-semibold tracking-[-.06em] text-slate-900 sm:text-4xl">{activeTab === "overview" ? `A little magic, ${user.name?.split(" ")[0] || "keeper"}.` : currentTab}</h1>
-              <p className="mt-2 text-xs leading-5 text-slate-500">{activeTab === "overview" ? "Reports, collections, stock alerts, and recent activity." : activeTab === "analytics" ? "Explore payment methods, collected cash, refunds, cancellations, and order timelines." : activeTab === "orders" ? "Review orders, update fulfillment, and download invoices." : activeTab === "customers" ? "Search and browse all registered customers, 50 at a time." : activeTab === "coupons" ? "Create, activate, and choose which coupon codes appear at checkout." : activeTab === "delivery" ? "Update shipping and cash-on-delivery fees for new orders." : activeTab === "inventory" ? "Record supplier deliveries and trace stock out to orders or back from cancellations." : "Add new treasures, update details, and keep an eye on stock."}</p>
+              <p className="admin-eyebrow">{activeTab === "overview" ? "BLESSING CLINIC AT A GLANCE" : activeTab === "analytics" ? "FOLLOW EVERY PAYMENT AND ORDER" : activeTab === "orders" ? "FULFIL PRODUCT ORDERS" : activeTab === "clinicSessions" ? "REVIEW AND CONFIRM PRIVATE SESSIONS" : activeTab === "clinicClasses" ? "CREATE AND MANAGE LIVE CLASSES" : activeTab === "clinicRegistrations" ? "REVIEW LIVE CLASS ENROLMENTS" : activeTab === "customers" ? "KNOW YOUR COMMUNITY" : activeTab === "coupons" ? "OFFERS FOR YOUR CUSTOMERS" : activeTab === "delivery" ? "SET YOUR STORE CHARGES" : activeTab === "inventory" ? "FOLLOW EACH UNIT IN AND OUT" : "MANAGE AYURVEDIC PRODUCTS"}</p>
+              <h1 className="mt-2 font-display text-3xl font-semibold tracking-[-.06em] text-slate-900 sm:text-4xl">{activeTab === "overview" ? `Welcome, ${user.name?.split(" ")[0] || "admin"}.` : currentTab}</h1>
+              <p className="mt-2 text-xs leading-5 text-slate-500">{activeTab === "overview" ? "Clinic bookings, product sales, collections, and recent activity." : activeTab === "analytics" ? "Explore payment methods, collected cash, refunds, cancellations, and order timelines." : activeTab === "orders" ? "Review product orders, update fulfillment, and download invoices." : activeTab === "clinicSessions" ? "Review requests, set the session schedule and fee, and notify customers by email." : activeTab === "clinicClasses" ? "Publish class posters, dates, fees, and WhatsApp details." : activeTab === "clinicRegistrations" ? "View class attendees and each registration’s fee and payment status." : activeTab === "customers" ? "Search and browse all registered customers, 50 at a time." : activeTab === "coupons" ? "Create, activate, and choose which coupon codes appear at checkout." : activeTab === "delivery" ? "Update shipping and cash-on-delivery fees for new orders." : activeTab === "inventory" ? "Record supplier deliveries and trace stock out to orders or back from cancellations." : "Manage your Ayurvedic products and inventory."}</p>
             </div>
             {activeTab === "products" && <button type="button" className="admin-primary self-start" onClick={() => setProductEditor(null)}><Plus size={16} /> Add a product</button>}
           </div>
@@ -1504,10 +1509,14 @@ export default function AdminApp() {
           )}
 
           {loading && !dashboard ? <div className="admin-panel flex items-center justify-center gap-3 py-20 text-sm text-slate-500"><LoaderCircle size={18} className="animate-spin" /> Gathering the latest shop activity...</div> : null}
-          {!loading && error && !dashboard ? <div className="admin-panel flex flex-col items-center py-16 text-center"><CircleAlert className="text-rose-500" /><p className="mt-3 text-sm font-semibold">Couldn’t load the shop workspace</p><button type="button" className="admin-secondary mt-4" onClick={refresh}>Try again</button></div> : null}
+          {!loading && error && !dashboard ? <div className="admin-panel flex flex-col items-center py-16 text-center"><CircleAlert className="text-rose-500" /><p className="mt-3 text-sm font-semibold">Couldn’t load the clinic workspace</p><button type="button" className="admin-secondary mt-4" onClick={refresh}>Try again</button></div> : null}
           {dashboard && activeTab === "overview" && <AdminDashboard dashboard={dashboard} orders={orders} activityOrders={activityOrders} activitySearch={activitySearch} activityLoading={activityLoading} loading={loading} reportFrom={reportFrom} reportTo={reportTo} onActivitySearch={setActivitySearch} onDateChange={(field, value) => (field === "from" ? setReportFrom(value) : setReportTo(value))} />}
 
           {activeTab === "analytics" && <AnalyticsManager initialFrom={reportFrom} initialTo={reportTo} onOpenOrder={(order) => { setSearch(order.orderNumber || order.id); setStatusFilter("ALL"); setOrderPage(1); setActiveTab("orders"); }} />}
+
+          {activeTab === "clinicSessions" && <ClinicAdminManager section="sessions" />}
+          {activeTab === "clinicClasses" && <ClinicAdminManager section="classes" />}
+          {activeTab === "clinicRegistrations" && <ClinicAdminManager section="registrations" />}
 
           {activeTab === "customers" && <CustomerTable customers={customers} pagination={customerPagination} loading={customersLoading} search={customerSearch} onSearch={(value) => { setCustomerSearch(value); setCustomerPage(1); }} onPageChange={setCustomerPage} />}
 

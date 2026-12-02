@@ -2,9 +2,11 @@ import { useEffect, useState } from "react";
 import { api } from "./api";
 
 export const DEFAULT_BRAND = {
-  brandName: "Naju's Magic Shop",
+  brandName: "Blessing Clinic",
   logoUrl: "",
 };
+
+const LEGACY_BRAND_NAMES = new Set(["Naju Magic Shop", "Naju's Magic Shop"]);
 
 export function useStoreBranding() {
   const [brand, setBrand] = useState(DEFAULT_BRAND);
@@ -15,7 +17,9 @@ export function useStoreBranding() {
       .then((result) => {
         if (!active) return;
         setBrand({
-          brandName: result.brandName || DEFAULT_BRAND.brandName,
+          brandName: LEGACY_BRAND_NAMES.has(result.brandName)
+            ? DEFAULT_BRAND.brandName
+            : result.brandName || DEFAULT_BRAND.brandName,
           logoUrl: result.logoUrl || "",
         });
       })
@@ -30,8 +34,15 @@ export function useStoreBranding() {
     const icon = document.querySelector('link[rel="icon"]');
     const previousIcon = icon?.href;
 
-    document.title = `${brand.brandName} — A little magic`;
-    if (description) description.content = `Shop curious finds and treasures from ${brand.brandName}.`;
+    const shopPage = window.location.pathname.replace(/\/+$/, "") === "/products";
+    document.title = shopPage
+      ? `${brand.brandName} — Ayurvedic products`
+      : `${brand.brandName} — Mindful care & Ayurveda`;
+    if (description) {
+      description.content = shopPage
+        ? `Shop Ayurvedic products selected by ${brand.brandName}.`
+        : `Mental wellness sessions and live classes from ${brand.brandName}.`;
+    }
     if (icon && brand.logoUrl) icon.href = brand.logoUrl;
 
     return () => {

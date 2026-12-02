@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { Sparkles } from "lucide-react";
+import { Leaf } from "lucide-react";
 
 export default function StoreLogo({ logoUrl, className = "" }) {
   const [failed, setFailed] = useState(false);
@@ -16,7 +16,7 @@ export default function StoreLogo({ logoUrl, className = "" }) {
           onError={() => setFailed(true)}
         />
       ) : (
-        <Sparkles size={18} />
+        <Leaf size={18} strokeWidth={1.7} />
       )}
     </span>
   );

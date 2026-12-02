@@ -4,12 +4,12 @@ export default {
   theme: {
     extend: {
       colors: {
-        ink: "#1d2925",
-        muted: "#737d77",
-        canvas: "#f6f7f2",
-        leaf: "#254f3d",
-        lime: "#d7f06a",
-        line: "#e5e9e1",
+        ink: "#24362d",
+        muted: "#738076",
+        canvas: "#f7f7f1",
+        leaf: "#496653",
+        lime: "#dce8c3",
+        line: "#e3e8df",
       },
       fontFamily: {
         sans: ["Inter", "ui-sans-serif", "system-ui", "sans-serif"],

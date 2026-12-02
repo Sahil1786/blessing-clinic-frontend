@@ -63,13 +63,13 @@ export default function ProductDetailModal({ product, onClose, onAdd, onBuy }) {
           )}
         </div>
         <div className="product-detail-copy">
-          <span className="eyebrow">{categories.length ? categories.join(" · ") : "AN ARCANE FIND"}</span>
+          <span className="eyebrow">{categories.length ? categories.join(" · ") : "AYURVEDIC CARE"}</span>
           <h2 id="product-detail-title" className="mt-3 font-display text-3xl font-semibold leading-tight tracking-[-.05em] sm:text-4xl">{product.name}</h2>
           <p className="mt-3 text-xl font-semibold">{money(productPrice(product))}<span className="ml-2 text-xs font-medium text-muted">incl. GST</span></p>
           {product.description ? (
             <div className="product-detail-description mt-6">{product.description}</div>
           ) : (
-            <p className="mt-6 text-sm leading-7 text-muted">A curious little treasure, chosen to bring a touch of wonder to the everyday.</p>
+            <p className="mt-6 text-sm leading-7 text-muted">A thoughtfully selected Ayurvedic product. Follow the label directions and consult a qualified professional if you have questions about use.</p>
           )}
           {product.hsnCode && <p className="mt-5 text-xs text-muted">Product code: {product.hsnCode}</p>}
           <div className="mt-8 flex flex-wrap gap-3">

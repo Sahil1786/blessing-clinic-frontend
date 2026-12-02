@@ -10,10 +10,8 @@ import {
   Search,
   ShieldCheck,
   ShoppingBag,
-  Sparkles,
   Sun,
   Moon,
-  Truck,
   UserRound,
   X,
 } from "lucide-react";
@@ -26,16 +24,11 @@ import CheckoutModal from "./components/CheckoutModal";
 import OrdersModal from "./components/OrdersModal";
 import ProductDetailModal from "./components/ProductDetailModal";
 import ProductCard, { productCategories } from "./components/ProductCard";
+import ClinicExperience from "./components/ClinicExperience";
 import StoreLogo from "./components/StoreLogo";
 import { useStoreBranding } from "./useStoreBranding";
 
-const perks = [
-  { icon: Leaf, title: "Considered by design", text: "Useful things, made to be kept." },
-  { icon: ShieldCheck, title: "A little more assured", text: "Secure sign-in and clear checkout." },
-  { icon: Truck, title: "Pay when it arrives", text: "Cash on delivery is ready to go." },
-];
-
-function Storefront() {
+function Storefront({ shopPage }) {
   const [brand] = useStoreBranding();
   const [products, setProducts] = useState([]);
   const [productsLoading, setProductsLoading] = useState(true);
@@ -45,6 +38,7 @@ function Storefront() {
   const [apiOnline, setApiOnline] = useState(null);
   const [loadError, setLoadError] = useState("");
   const [user, setUser] = useState(null);
+  const [authChecked, setAuthChecked] = useState(false);
   const [sessionExpiresAt, setSessionExpiresAt] = useState(null);
   const [cart, setCart] = useState([]);
   const [cartSummary, setCartSummary] = useState(null);
@@ -53,6 +47,10 @@ function Storefront() {
   const [checkout, setCheckout] = useState(null);
   const [detailProduct, setDetailProduct] = useState(null);
   const [ordersOpen, setOrdersOpen] = useState(false);
+  const [bookingsOpen, setBookingsOpen] = useState(false);
+  const [clinicBookingsLink, setClinicBookingsLink] = useState(() =>
+    new URLSearchParams(window.location.search).get("clinicBookings") === "1"
+  );
   const [pendingAction, setPendingAction] = useState(null);
   const [query, setQuery] = useState("");
   const [category, setCategory] = useState("Everything");
@@ -62,15 +60,15 @@ function Storefront() {
   const [addressBookOpen, setAddressBookOpen] = useState(false);
   const [theme, setTheme] = useState(() => {
     try {
-      return localStorage.getItem("moonlit-theme") || "dark";
+      return localStorage.getItem("blessing-theme") || "light";
     } catch {
-      return "dark";
+      return "light";
     }
   });
 
   useEffect(() => {
     try {
-      localStorage.setItem("moonlit-theme", theme);
+      localStorage.setItem("blessing-theme", theme);
     } catch {
       setToast("Theme preference will reset when you close this tab.");
     }
@@ -136,8 +134,19 @@ function Storefront() {
             .then(() => setToast("Admin accounts must sign in through the admin dashboard."))
             .catch(() => setToast("Admin account detected. Sign out, then use the admin dashboard."));
         }
-      });
+      })
+      .finally(() => setAuthChecked(true));
   }, [loadPopularProducts, loadProducts]);
+
+  useEffect(() => {
+    if (!authChecked || !clinicBookingsLink) return;
+    setBookingsOpen(true);
+    if (!user) setAuthOpen(true);
+    setClinicBookingsLink(false);
+    const url = new URL(window.location.href);
+    url.searchParams.delete("clinicBookings");
+    window.history.replaceState(window.history.state, "", `${url.pathname}${url.search}${url.hash}`);
+  }, [authChecked, clinicBookingsLink, user]);
 
   useEffect(() => {
     const refreshCatalog = () => {
@@ -166,6 +175,7 @@ function Storefront() {
       setCart([]);
       setCartSummary(null);
       setOrdersOpen(false);
+      setBookingsOpen(false);
       setCheckout(null);
       setCartOpen(false);
       setAddressBookOpen(false);
@@ -310,6 +320,7 @@ function Storefront() {
     setCart([]);
     setCartSummary(null);
     setOrdersOpen(false);
+    setBookingsOpen(false);
     setCheckout(null);
     setCartOpen(false);
     setAddressBookOpen(false);
@@ -329,23 +340,23 @@ function Storefront() {
             <span className="magic-loader__ring magic-loader__ring-one" />
             <span className="magic-loader__ring magic-loader__ring-two" />
             <span className="magic-loader__ring magic-loader__ring-three" />
-            <span className="magic-loader__core">✦</span>
+            <span className="magic-loader__core"><Leaf size={18} /></span>
           </div>
           <p className="magic-loader__brand">{brand.brandName}</p>
-          <p className="magic-loader__caption">Opening a little portal to wonder…</p>
-          <span className="sr-only">Loading the shop</span>
+          <p className="magic-loader__caption">Making space for a little more balance…</p>
+          <span className="sr-only">Loading Blessing Clinic</span>
         </div>
       </div>
     );
   }
 
   return (
-    <div className={`min-h-screen bg-canvas text-ink horror-theme ${theme === "dark" ? "horror-dark" : "horror-light"}`} data-theme={theme}>
+    <div className={`min-h-screen bg-canvas text-ink clinic-theme ${theme === "dark" ? "clinic-dark" : "clinic-light"}`} data-theme={theme}>
       <div className="announcement-bar">
-        <Sparkles size={13} />
-        <span>A little wonder for your everyday</span>
+        <Heart size={13} />
+        <span>Care for your mind, body, and everyday wellbeing</span>
         <span className="announcement-divider">·</span>
-        <span>Cash on delivery available</span>
+        <span>Ayurvedic products delivered to your door</span>
       </div>
 
       <header className="sticky top-0 z-30 border-b border-line/80 bg-canvas/90 backdrop-blur-xl">
@@ -354,18 +365,18 @@ function Storefront() {
             <StoreLogo logoUrl={brand.logoUrl} className={`brand-symbol ${brand.logoUrl ? "brand-symbol-logo" : ""}`} />
             <span className="leading-none">
               <span className="block font-display text-[17px] font-bold tracking-[-.07em]">{brand.brandName}</span>
-              <span className="mt-1 block text-[8px] font-semibold uppercase tracking-[.24em] text-muted">curiosities & wonders</span>
+              <span className="mt-1 block text-[8px] font-semibold uppercase tracking-[.24em] text-muted">mindful care &amp; Ayurveda</span>
             </span>
           </a>
           <nav className="hidden items-center gap-8 md:flex">
-            <button type="button" className="nav-link" onClick={scrollToCollection}>Shop all</button>
-            <a className="nav-link" href="#our-way">Our way</a>
+            <a className="nav-link" href={shopPage ? "/#clinic" : "#clinic"}>Sessions &amp; classes</a>
+            <a className={`nav-link ${shopPage ? "nav-link-current" : ""}`} href="/products">Ayurvedic products</a>
             <button type="button" className="nav-link" onClick={openOrders}>Your orders</button>
           </nav>
           <div className="flex items-center gap-2 sm:gap-3">
             <div className="hidden items-center gap-2 rounded-full bg-white px-3 py-1.5 sm:flex">
               <span className={`h-1.5 w-1.5 rounded-full ${apiOnline ? "bg-emerald-500" : apiOnline === false ? "bg-rose-500" : "bg-amber-400"}`} />
-              <span className="text-[10px] font-semibold uppercase tracking-[.12em] text-muted">{apiOnline ? "Store live" : apiOnline === false ? "API offline" : "Connecting"}</span>
+              <span className="text-[10px] font-semibold uppercase tracking-[.12em] text-muted">{apiOnline ? "Clinic live" : apiOnline === false ? "Clinic offline" : "Connecting"}</span>
             </div>
             {user ? (
               <div className="group relative">
@@ -373,6 +384,7 @@ function Storefront() {
                 <div className="invisible absolute right-0 top-full z-40 w-48 translate-y-2 rounded-2xl border border-line bg-white p-2 opacity-0 shadow-card transition group-hover:visible group-hover:translate-y-1 group-hover:opacity-100 group-focus-within:visible group-focus-within:translate-y-1 group-focus-within:opacity-100">
                   <p className="truncate px-3 py-2 text-xs text-muted">Hi, {user.name}</p>
                   <button type="button" className="account-menu-item" onClick={openOrders}>Your orders</button>
+                  <button type="button" className="account-menu-item" onClick={() => setBookingsOpen(true)}>My sessions &amp; classes</button>
                   <button type="button" className="account-menu-item" onClick={() => setAddressBookOpen(true)}>Saved details & addresses</button>
                   <button type="button" className="account-menu-item text-rose-700" onClick={signOut}>Sign out</button>
                 </div>
@@ -390,52 +402,79 @@ function Storefront() {
               <ShoppingBag size={18} />
               {bagCount > 0 && <span className="bag-count">{bagCount}</span>}
             </button>
-            <button type="button" className="icon-button md:hidden" onClick={scrollToCollection} aria-label="Shop collection"><Menu size={19} /></button>
+            <a className="icon-button md:hidden" href={shopPage ? "/#clinic" : "/products"} aria-label={shopPage ? "Explore clinic services" : "Browse Ayurvedic products"}><Menu size={19} /></a>
           </div>
         </div>
       </header>
 
       <main>
-        <section className="hero-section mx-auto max-w-[1440px] px-5 pt-5 sm:px-8 lg:px-12 lg:pt-8">
-          <div className="hero-panel magic-hero">
+        {!shopPage && <section className="hero-section mx-auto max-w-[1440px] px-5 pt-5 sm:px-8 lg:px-12 lg:pt-8">
+          <div className="hero-panel clinic-hero">
             <img
               className="hero-image"
-              src="https://images.unsplash.com/photo-1519681393784-d120267933ba?auto=format&fit=crop&w=2200&q=85"
-              alt="Starry night sky above a quiet mountain"
+              src="https://images.unsplash.com/photo-1506126613408-eca07ce68773?auto=format&fit=crop&w=2200&q=85"
+              alt="A peaceful moment of meditation in nature"
               loading="eager"
             />
             <div className="hero-overlay" />
-            <span className="magic-star magic-star-one">✦</span>
-            <span className="magic-star magic-star-two">✧</span>
-            <span className="magic-star magic-star-three">✧</span>
-            <span className="magic-orbit" aria-hidden="true" />
             <div className="hero-content">
-              <span className="hero-kicker"><span className="hero-kicker-dot" /> ENTER IF YOU DARE · THE WITCHING HOUR COLLECTION</span>
-              <h1>Find a little<br /><em>magic.</em></h1>
-              <p>Enchanted curiosities, mystical charms, and unusual little treasures for those who find beauty in the strange.</p>
-              <button type="button" className="hero-button" onClick={scrollToCollection}>Explore the curiosities <ArrowRight size={16} /></button>
+              <span className="hero-kicker"><span className="hero-kicker-dot" /> A CALMER WAY TO CARE FOR YOURSELF</span>
+              <h1>Find your<br /><em>balance.</em></h1>
+              <p>Thoughtful mental wellness support, live learning, and Ayurvedic care for the everyday journey toward feeling well.</p>
+              <button type="button" className="hero-button" onClick={() => document.getElementById("clinic")?.scrollIntoView({ behavior: "smooth" })}>Explore sessions &amp; classes <ArrowRight size={16} /></button>
             </div>
             <div className="hero-note">
-              <span className="hero-note-star">✧</span>
-              <span>For curious souls<br />and kindred spirits.</span>
+              <span className="hero-note-star"><Heart size={24} /></span>
+              <span>Care at your pace.<br />Support without judgment.</span>
             </div>
-            <div className="hero-counter"><span>01</span><i /> 03</div>
           </div>
           <div className="hero-underbar">
-            <span>SMALL WONDERS · BIG FEELINGS</span>
-            <span className="hidden sm:inline">CAREFULLY CURATED UNDER A LUCKY STAR</span>
-            <a href="#collection" className="inline-flex items-center gap-2 font-semibold text-leaf">Explore <ArrowDown size={14} /></a>
+            <span>WELLNESS · COMMUNITY · AYURVEDA</span>
+            <span className="hidden sm:inline">SMALL STEPS CAN MAKE SPACE FOR CHANGE</span>
+            <a href="#clinic" className="inline-flex items-center gap-2 font-semibold text-leaf">Explore care <ArrowDown size={14} /></a>
           </div>
-        </section>
+        </section>}
 
-        <section className="mx-auto max-w-[1440px] px-5 pt-12 sm:px-8 lg:px-12 lg:pt-16" aria-labelledby="popular-title">
+        {!shopPage && <ClinicExperience
+          user={user}
+          payments={payments}
+          onSignIn={() => setAuthOpen(true)}
+          bookingsOpen={bookingsOpen}
+          onOpenBookings={() => setBookingsOpen(true)}
+          onCloseBookings={() => setBookingsOpen(false)}
+          onToast={setToast}
+        />}
+
+        {shopPage && <section className="shop-page-intro mx-auto max-w-[1440px] px-5 py-14 sm:px-8 lg:px-12 lg:py-20">
+          <div className="shop-page-intro__copy">
+            <span className="eyebrow">BLESSING CLINIC · AYURVEDIC CARE</span>
+            <h1 className="mt-4 max-w-3xl font-display text-5xl font-semibold leading-[1.04] tracking-[-.07em] sm:text-6xl lg:text-7xl">
+              Everyday care,<br /><em>rooted in nature.</em>
+            </h1>
+            <p className="mt-5 max-w-xl text-sm leading-7 text-muted sm:text-base">
+              Explore our Ayurvedic products, selected to support thoughtful daily rituals. Find the details you need before choosing what feels right for you.
+            </p>
+            <a className="shop-page-intro__back" href="/#clinic"><ArrowDown size={15} /> Explore sessions &amp; live classes</a>
+          </div>
+          <div className="shop-page-intro__art" aria-hidden="true">
+            <span className="shop-page-intro__sun" />
+            <span className="shop-page-intro__stem shop-page-intro__stem-one" />
+            <span className="shop-page-intro__stem shop-page-intro__stem-two" />
+            <span className="shop-page-intro__leaf shop-page-intro__leaf-one" />
+            <span className="shop-page-intro__leaf shop-page-intro__leaf-two" />
+            <span className="shop-page-intro__leaf shop-page-intro__leaf-three" />
+            <span className="shop-page-intro__leaf shop-page-intro__leaf-four" />
+          </div>
+        </section>}
+
+        {shopPage && <section className="mx-auto max-w-[1440px] px-5 pt-5 sm:px-8 lg:px-12 lg:pt-8" aria-labelledby="popular-title">
           <div className="flex flex-col justify-between gap-4 border-b border-line pb-5 sm:flex-row sm:items-end">
             <div>
-              <span className="eyebrow">CUSTOMER FAVOURITES</span>
-              <h2 id="popular-title" className="mt-2 font-display text-3xl font-semibold tracking-[-.06em] sm:text-4xl">Most-loved curiosities.</h2>
-              <p className="mt-2 text-sm text-muted">The treasures customers have purchased most.</p>
+              <span className="eyebrow">THOUGHTFUL AYURVEDIC CARE</span>
+              <h2 id="popular-title" className="mt-2 font-display text-3xl font-semibold tracking-[-.06em] sm:text-4xl">Loved by our community.</h2>
+              <p className="mt-2 text-sm text-muted">Explore the products customers return to.</p>
             </div>
-            <button type="button" className="inline-flex items-center gap-2 text-xs font-semibold text-leaf hover:underline" onClick={scrollToCollection}>See all products <ArrowRight size={14} /></button>
+            <button type="button" className="inline-flex items-center gap-2 text-xs font-semibold text-leaf hover:underline" onClick={scrollToCollection}>Shop Ayurvedic products <ArrowRight size={14} /></button>
           </div>
           {popularLoading ? (
             <div className="grid grid-cols-2 gap-4 pt-6 md:grid-cols-4">{Array.from({ length: 4 }, (_, index) => <div key={index} className="skeleton-card" />)}</div>
@@ -448,20 +487,20 @@ function Storefront() {
               ))}
             </div>
           ) : (
-            <p className="py-8 text-sm text-muted">Our customer favourites will appear here as orders come in. Browse the full collection below.</p>
+            <p className="py-8 text-sm text-muted">Community favourites will appear here as orders come in. Explore the Ayurvedic collection below.</p>
           )}
-        </section>
+        </section>}
 
-        <section id="collection" className="mx-auto max-w-[1440px] scroll-mt-24 px-5 pb-20 pt-16 sm:px-8 lg:px-12 lg:pt-24">
+        {shopPage && <section id="collection" className="mx-auto max-w-[1440px] scroll-mt-24 px-5 pb-20 pt-12 sm:px-8 lg:px-12 lg:pt-16">
           <div className="flex flex-col justify-between gap-7 md:flex-row md:items-end">
             <div>
-              <span className="eyebrow">THE MAGIC COLLECTION</span>
-              <h2 className="mt-3 font-display text-4xl font-semibold tracking-[-.06em] sm:text-5xl">A cabinet of curiosities.</h2>
-              <p className="mt-3 max-w-lg text-sm leading-6 text-muted">Wondrous finds for your home, your rituals, and the wonderfully ordinary days in between.</p>
+              <span className="eyebrow">THE AYURVEDIC SHOP</span>
+              <h2 className="mt-3 font-display text-4xl font-semibold tracking-[-.06em] sm:text-5xl">Care, chosen with intention.</h2>
+              <p className="mt-3 max-w-lg text-sm leading-6 text-muted">Browse Ayurvedic products selected by Blessing Clinic. Read each product's ingredients and directions before use.</p>
             </div>
             <label className="search-field">
               <Search size={17} className="shrink-0 text-muted" />
-              <input aria-label="Search products" value={query} onChange={(event) => setQuery(event.target.value)} placeholder="Find something good" />
+              <input aria-label="Search products" value={query} onChange={(event) => setQuery(event.target.value)} placeholder="Search Ayurvedic products" />
               {query && <button type="button" onClick={() => setQuery("")} aria-label="Clear search"><X size={15} /></button>}
               {!query && <kbd>⌘ K</kbd>}
             </label>
@@ -473,7 +512,7 @@ function Storefront() {
                 <button key={item} type="button" className={`filter-chip ${category === item ? "filter-chip-active" : ""}`} onClick={() => setCategory(item)}>{item}</button>
               ))}
             </div>
-            <span className="text-xs text-muted">All {filteredProducts.length} {filteredProducts.length === 1 ? "product" : "products"} · newest first</span>
+            <span className="text-xs text-muted">{filteredProducts.length} {filteredProducts.length === 1 ? "product" : "products"} available</span>
           </div>
 
           {loadError && (
@@ -506,18 +545,22 @@ function Storefront() {
             </div>
           ) : null}
           <div className="mt-12 flex items-center justify-center gap-2 text-xs text-muted">
-            <span className="h-px w-9 bg-line" /> A LITTLE STRANGE, A LITTLE WONDERFUL <span className="h-px w-9 bg-line" />
+            <span className="h-px w-9 bg-line" /> CAREFULLY SELECTED BY BLESSING CLINIC <span className="h-px w-9 bg-line" />
           </div>
-        </section>
+        </section>}
 
-        <section id="our-way" className="border-y border-line bg-[#eff1e9]">
+        {!shopPage && <section id="our-way" className="border-y border-line bg-[#eff1e9]">
           <div className="mx-auto grid max-w-[1440px] gap-10 px-5 py-16 sm:px-8 md:grid-cols-[.8fr_1.2fr] md:items-center lg:px-12 lg:py-20">
             <div>
-              <span className="eyebrow">A FEW THINGS WE BELIEVE</span>
-              <h2 className="mt-3 max-w-sm font-display text-4xl font-semibold leading-[1.08] tracking-[-.06em]">Wonder lives<br /><span className="text-leaf">in the details.</span></h2>
+              <span className="eyebrow">OUR APPROACH</span>
+              <h2 className="mt-3 max-w-sm font-display text-4xl font-semibold leading-[1.08] tracking-[-.06em]">Wellbeing is<br /><span className="text-leaf">personal.</span></h2>
             </div>
             <div className="grid gap-7 sm:grid-cols-3">
-              {perks.map(({ icon: Icon, title, text }) => (
+              {[
+                { icon: Heart, title: "Meet yourself where you are", text: "Take the next step at a pace that feels right for you." },
+                { icon: ShieldCheck, title: "Care with respect", text: "Your wellbeing deserves patience, privacy, and understanding." },
+                { icon: Leaf, title: "Whole-person support", text: "Explore sessions, classes, and Ayurvedic products in one place." },
+              ].map(({ icon: Icon, title, text }) => (
                 <article key={title} className="border-t border-leaf/20 pt-4">
                   <Icon size={20} strokeWidth={1.6} className="text-leaf" />
                   <h3 className="mt-4 text-sm font-semibold">{title}</h3>
@@ -526,31 +569,33 @@ function Storefront() {
               ))}
             </div>
           </div>
-        </section>
+        </section>}
 
-        <section className="mx-auto max-w-[1440px] px-5 py-16 sm:px-8 lg:px-12 lg:py-20">
+        {!shopPage && <section className="mx-auto max-w-[1440px] px-5 py-16 sm:px-8 lg:px-12 lg:py-20">
           <div className="newsletter-panel">
             <div>
-              <span className="eyebrow text-white/60">A MESSAGE FROM THE OTHER SIDE</span>
-              <h2 className="mt-3 font-display text-3xl font-semibold tracking-[-.05em] text-white sm:text-4xl">Curiosities after dark.</h2>
-              <p className="mt-3 max-w-md text-sm leading-6 text-white/65">Unusual objects, mysterious details, and charms for the wonderfully weird.</p>
+              <span className="eyebrow text-white/60">TAKE THE FIRST STEP</span>
+              <h2 className="mt-3 font-display text-3xl font-semibold tracking-[-.05em] text-white sm:text-4xl">Make room for wellbeing.</h2>
+              <p className="mt-3 max-w-md text-sm leading-6 text-white/65">Request a private session, join a live class, or find Ayurvedic care for your routine.</p>
             </div>
-            <button type="button" className="newsletter-button" onClick={scrollToCollection}>Browse the strange <ArrowUpRight size={16} /></button>
+            <button type="button" className="newsletter-button" onClick={() => document.getElementById("clinic")?.scrollIntoView({ behavior: "smooth" })}>Explore clinic services <ArrowUpRight size={16} /></button>
             <Heart className="newsletter-heart" size={80} strokeWidth={0.8} />
           </div>
-        </section>
+        </section>}
       </main>
 
       <footer className="border-t border-line">
         <div className="mx-auto flex max-w-[1440px] flex-col gap-4 px-5 py-7 text-xs text-muted sm:flex-row sm:items-center sm:justify-between sm:px-8 lg:px-12">
-          <a href="/" className="font-display text-sm font-bold tracking-[-.06em] text-ink">{brand.brandName}<span className="text-violet-600"> ✦</span></a>
-          <p>Curiosities and wonders, selected with care.</p>
-          <div className="flex items-center gap-4"><a href="/admin" className="font-semibold text-leaf hover:underline">Storekeeper sign in</a><span>© {new Date().getFullYear()} {brand.brandName}</span></div>
+          <a href="/" className="font-display text-sm font-bold tracking-[-.06em] text-ink">{brand.brandName}<span className="text-leaf"> ♥</span></a>
+          <p>{shopPage ? "Shop Ayurvedic products, selected with care." : "Mindful care and Ayurvedic products, with you in mind."}</p>
+          <div className="flex items-center gap-4"><a href="/admin" className="font-semibold text-leaf hover:underline">Clinic admin sign in</a><span>© {new Date().getFullYear()} {brand.brandName}</span></div>
         </div>
       </footer>
 
       <div className="mobile-shop-bar md:hidden">
-        <button type="button" className="button-primary flex-1" onClick={scrollToCollection}>Shop the collection <ArrowRight size={16} /></button>
+        {shopPage
+          ? <a href="#collection" className="button-primary flex-1">Shop Ayurvedic products <ArrowRight size={16} /></a>
+          : <a href="/products" className="button-primary flex-1">Explore Ayurvedic products <ArrowRight size={16} /></a>}
         <button type="button" className="icon-button" onClick={() => setCartOpen(true)} aria-label="Open bag"><ShoppingBag size={18} />{bagCount > 0 && <span className="bag-count">{bagCount}</span>}</button>
       </div>
 
@@ -603,5 +648,6 @@ function Storefront() {
 }
 
 export default function App() {
-  return window.location.pathname.startsWith("/admin") ? <AdminApp /> : <Storefront />;
+  if (window.location.pathname.startsWith("/admin")) return <AdminApp />;
+  return <Storefront shopPage={window.location.pathname.replace(/\/+$/, "") === "/products"} />;
 }

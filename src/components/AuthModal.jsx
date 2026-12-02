@@ -65,7 +65,7 @@ export default function AuthModal({ onClose, onAuthenticated }) {
           <X size={19} />
         </button>
         <div className="mb-7">
-          <span className="eyebrow">YOUR NAJU’S MAGIC SHOP ACCOUNT</span>
+          <span className="eyebrow">YOUR BLESSING CLINIC ACCOUNT</span>
           <h2 id="auth-title" className="mt-3 font-display text-3xl font-semibold tracking-[-.05em] text-ink">
             {mode === "login" ? "Welcome back." : "Step into the strange."}
           </h2>

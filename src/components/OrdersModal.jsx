@@ -59,7 +59,7 @@ export default function OrdersModal({ onClose, onCancelled }) {
     <div className="modal-backdrop" onMouseDown={(event) => event.target === event.currentTarget && onClose()}>
       <section className="modal-card max-w-[720px]" role="dialog" aria-modal="true" aria-labelledby="orders-title">
         <button type="button" className="modal-close" onClick={onClose} aria-label="Close orders"><X size={19} /></button>
-        <span className="eyebrow">YOUR NAJU’S MAGIC SHOP ACCOUNT</span>
+        <span className="eyebrow">YOUR BLESSING CLINIC ACCOUNT</span>
         <h2 id="orders-title" className="mt-2 font-display text-3xl font-semibold tracking-[-.05em]">Your orders</h2>
         {error && <p className="mt-4 rounded-xl bg-rose-50 px-4 py-3 text-sm text-rose-700" role="alert">{error}</p>}
         {loading ? (
