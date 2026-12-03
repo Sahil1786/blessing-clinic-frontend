@@ -3,7 +3,6 @@ import { ArrowRight, Award, BookOpen, Brain, CalendarDays, Check, Clock3, Loader
 import { api } from "../api";
 import { money } from "./ProductCard";
 import Naju from "../assets/images/najmul.png";
-import Najumagic from "../assets/video/najumagic.mp4"
 
 function loadRazorpay() {
   if (window.Razorpay) return Promise.resolve(true);
@@ -507,14 +506,13 @@ export default function ClinicExperience({ user, payments, onSignIn, bookingsOpe
           <div className="relative flex flex-col justify-between border-t border-white/60 bg-white/30 p-5 backdrop-blur-xl sm:p-6 lg:border-l lg:border-t-0">
             <div className="relative aspect-video w-full overflow-hidden rounded-2xl border border-white/70 bg-[#dfe6dc]/70 shadow-md">
               {clinicClass.posterUrl ? (
-               <iframe
+<iframe
   className="h-full w-full"
-  src={Najumagic}
+  src="https://www.youtube-nocookie.com/embed/vZO7p3CEQ_E?autoplay=1&mute=1&loop=1&playlist=vZO7p3CEQ_E&playsinline=1&modestbranding=1&rel=0"
   title={`${clinicClass.title} video`}
   allow="autoplay; encrypted-media; picture-in-picture; fullscreen"
   allowFullScreen
   loading="lazy"
-  
 />
               ) : (
                 <div className="flex h-full w-full items-center justify-center bg-gradient-to-br from-[#eff1e9]/80 to-[#cfdccb]/80 text-[#486653]">
