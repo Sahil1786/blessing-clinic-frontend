@@ -9,3 +9,6 @@ node_modules/
 /frontend/dist
 !backend/.env.example
 .env
+src/assets/video/najumagic.mp4
+src/assets/video/najumagic.mp4
+src/assets/video/najumagic.mp4
