@@ -3,6 +3,7 @@ import { ArrowRight, Award, BookOpen, Brain, CalendarDays, Check, Clock3, Loader
 import { api } from "../api";
 import { money } from "./ProductCard";
 import Naju from "../assets/images/najmul.png";
+// import Najuv from "../assets/images/najumagic.mp4"
 
 function loadRazorpay() {
   if (window.Razorpay) return Promise.resolve(true);
@@ -503,87 +504,17 @@ export default function ClinicExperience({ user, payments, onSignIn, bookingsOpe
           </div>
 
           {/* RIGHT SIDE: Poster Image & Frosted Glass Schedule Tiles */}
-          <div className="relative flex flex-col justify-between border-t border-white/60 bg-white/30 p-5 backdrop-blur-xl sm:p-6 lg:border-l lg:border-t-0">
-            <div className="relative aspect-video w-full overflow-hidden rounded-2xl border border-white/70 bg-[#dfe6dc]/70 shadow-md">
-              {clinicClass.posterUrl ? (
-<iframe
-  className="h-full w-full"
-  src="https://www.youtube-nocookie.com/embed/vZO7p3CEQ_E?autoplay=1&mute=1&loop=1&playlist=vZO7p3CEQ_E&playsinline=1&modestbranding=1&rel=0"
-  title={`${clinicClass.title} video`}
-  allow="autoplay; encrypted-media; picture-in-picture; fullscreen"
-  allowFullScreen
-  loading="lazy"
-/>
-              ) : (
-                <div className="flex h-full w-full items-center justify-center bg-gradient-to-br from-[#eff1e9]/80 to-[#cfdccb]/80 text-[#486653]">
-                  <BookOpen size={44} />
-                </div>
-              )}
-              <div className="absolute inset-0 bg-gradient-to-t from-[#1d2c23]/40 via-transparent to-transparent" />
-            </div>
-
-            <div className="mt-4 grid grid-cols-2 gap-2.5">
-              <div className="col-span-2 flex items-center gap-3 rounded-2xl border border-white/75 bg-white/60 px-4 py-3 shadow-sm backdrop-blur-md transition-colors hover:bg-white/75">
-                <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-[#486653]/90 text-white shadow-sm">
-                  <CalendarDays size={17} />
-                </span>
-                <div className="min-w-0">
-                  <p className="truncate text-sm font-bold leading-tight text-[#1d2c23]">
-                    {formatDate(clinicClass.startsAt)}
-                  </p>
-                  <p className="mt-0.5 text-[11px] font-medium text-[#526358]">
-                    Scheduled date &amp; time
-                  </p>
-                </div>
-              </div>
-
-              <div className="flex items-center gap-3 rounded-2xl border border-white/75 bg-white/60 px-3.5 py-3 shadow-sm backdrop-blur-md transition-colors hover:bg-white/75">
-                <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-[#e2ede5]/80 text-[#486653]">
-                  <Clock3 size={17} />
-                </span>
-                <div className="min-w-0">
-                  <p className="text-xs font-bold leading-tight text-[#1d2c23]">
-                    {formatDuration(clinicClass.durationMinutes)}
-                  </p>
-                  <p className="mt-0.5 text-[11px] font-medium text-[#526358]">
-                    Duration
-                  </p>
-                </div>
-              </div>
-
-              <div
-                className={`flex items-center gap-3 rounded-2xl border px-3.5 py-3 shadow-sm backdrop-blur-md transition-colors ${
-                  paymentOutstanding
-                    ? "border-amber-200/80 bg-amber-50/75"
-                    : registered
-                    ? "border-[#bfd3c5]/80 bg-[#e2ede5]/75"
-                    : "border-white/75 bg-white/60 hover:bg-white/75"
-                }`}
-              >
-                <span
-                  className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-xl ${
-                    paymentOutstanding
-                      ? "bg-amber-500 text-white"
-                      : "bg-[#e2ede5]/80 text-[#486653]"
-                  }`}
-                >
-                  <Check size={17} />
-                </span>
-                <div className="min-w-0">
-                  <p className="text-xs font-bold leading-tight text-[#1d2c23]">
-                    {paymentOutstanding
-                      ? "Payment pending"
-                      : registered
-                      ? "Registered"
-                      : "Open now"}
-                  </p>
-                  <p className="mt-0.5 text-[11px] font-medium text-[#526358]">
-                    Status
-                  </p>
-                </div>
-              </div>
-            </div>
-          </div>
+       <div className="relative aspect-video w-full overflow-hidden rounded-2xl border border-white/70 bg-[#dfe6dc]/70 shadow-md">
+  <div className="relative aspect-video w-full overflow-hidden rounded-2xl border border-white/70 bg-[#dfe6dc]/70 shadow-md">
+  <iframe
+    className="absolute inset-0 h-full w-full"
+    src="https://www.youtube.com/embed/-LnjW7m1t94?autoplay=1&controls=1&rel=0"
+    title={`${clinicClass.title} video`}
+    allow="autoplay; encrypted-media; gyroscope; picture-in-picture; fullscreen"
+    allowFullScreen
+  />
+</div>
+</div>
         </article>
       );
     }
