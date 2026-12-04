@@ -2,8 +2,7 @@ import { useCallback, useEffect, useState } from "react";
 import { ArrowRight, Award, BookOpen, Brain, CalendarDays, Check, Clock3, LoaderCircle, LockKeyhole, MessageCircle, Sparkles, X } from "lucide-react";
 import { api } from "../api";
 import { money } from "./ProductCard";
-import Naju from "../assets/images/najmul.png";
-// import Najuv from "../assets/images/najumagic.mp4"
+import Naju from "../assets/images/najmul.png"
 
 function loadRazorpay() {
   if (window.Razorpay) return Promise.resolve(true);
