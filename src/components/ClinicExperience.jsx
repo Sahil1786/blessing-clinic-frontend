@@ -1,8 +1,21 @@
 import { useCallback, useEffect, useState } from "react";
-import { ArrowRight, Award, BookOpen, Brain, CalendarDays, Check, Clock3, LoaderCircle, LockKeyhole, MessageCircle, Sparkles, X } from "lucide-react";
+import {
+  ArrowRight,
+  Award,
+  BookOpen,
+  Brain,
+  CalendarDays,
+  Check,
+  Clock3,
+  LoaderCircle,
+  LockKeyhole,
+  MessageCircle,
+  Sparkles,
+  X,
+} from "lucide-react";
 import { api } from "../api";
 import { money } from "./ProductCard";
-import Naju from "../assets/images/najmul.png"
+import Naju from "../assets/images/najmul.png";
 
 function loadRazorpay() {
   if (window.Razorpay) return Promise.resolve(true);
@@ -30,7 +43,9 @@ function formatDuration(minutes) {
     days ? `${days} day${days === 1 ? "" : "s"}` : "",
     remainingHours ? `${remainingHours} hr` : "",
     remainingMinutes ? `${remainingMinutes} min` : "",
-  ].filter(Boolean).join(" ");
+  ]
+    .filter(Boolean)
+    .join(" ");
 }
 
 function statusLabel(status) {
@@ -43,7 +58,9 @@ function statusLabel(status) {
     DECLINED: "Request declined",
     CANCELLED: "Cancelled",
   };
-  return labels[status] || String(status || "").replaceAll("_", " ").toLowerCase();
+  return (
+    labels[status] || String(status || "").replaceAll("_", " ").toLowerCase()
+  );
 }
 
 function splitClinicDescription(rawDescription) {
@@ -51,7 +68,10 @@ function splitClinicDescription(rawDescription) {
   if (!clean) return { headlinePart: "", subPart: "" };
 
   // 1. Split by line breaks if description has multiple lines
-  const lines = clean.split(/\n+/).map((line) => line.trim()).filter(Boolean);
+  const lines = clean
+    .split(/\n+/)
+    .map((line) => line.trim())
+    .filter(Boolean);
   if (lines.length >= 2) {
     return {
       headlinePart: lines[0],
@@ -137,7 +157,15 @@ function renderTwoToneWords(text, accentClass, mode = "single") {
   });
 }
 
-export default function ClinicExperience({ user, payments, onSignIn, bookingsOpen, onOpenBookings, onCloseBookings, onToast }) {
+export default function ClinicExperience({
+  user,
+  payments,
+  onSignIn,
+  bookingsOpen,
+  onOpenBookings,
+  onCloseBookings,
+  onToast,
+}) {
   const [classes, setClasses] = useState([]);
   const [bookings, setBookings] = useState([]);
   const [loading, setLoading] = useState(true);
@@ -152,7 +180,9 @@ export default function ClinicExperience({ user, payments, onSignIn, bookingsOpe
     try {
       const [classResult, bookingResult] = await Promise.all([
         api("/user/clinic/classes"),
-        user ? api("/user/clinic/bookings/my") : Promise.resolve({ bookings: [] }),
+        user
+          ? api("/user/clinic/bookings/my")
+          : Promise.resolve({ bookings: [] }),
       ]);
       setClasses(classResult.classes || []);
       setBookings(bookingResult.bookings || []);
@@ -163,7 +193,9 @@ export default function ClinicExperience({ user, payments, onSignIn, bookingsOpe
     }
   }, [user]);
 
-  useEffect(() => { loadData(); }, [loadData]);
+  useEffect(() => {
+    loadData();
+  }, [loadData]);
 
   async function payForBooking(booking) {
     if (!payments?.razorpay) {
@@ -173,22 +205,30 @@ export default function ClinicExperience({ user, payments, onSignIn, bookingsOpe
     setBusyId(booking.id);
     setError("");
     try {
-      const created = await api(`/user/clinic/bookings/${booking.id}/payment/create-order`, {
-        method: "POST",
-        body: {},
-      });
-      if (!await loadRazorpay() || !window.Razorpay) {
-        throw new Error("Secure payment could not be loaded. Please try again.");
+      const created = await api(
+        `/user/clinic/bookings/${booking.id}/payment/create-order`,
+        {
+          method: "POST",
+          body: {},
+        }
+      );
+      if (!(await loadRazorpay()) || !window.Razorpay) {
+        throw new Error(
+          "Secure payment could not be loaded. Please try again."
+        );
       }
       const checkout = new window.Razorpay({
         key: created.razorpayKeyId || payments.razorpayKeyId,
         amount: created.amountPaise,
         currency: created.currency || "INR",
         name: "Blessing Clinic",
-        description: booking.type === "CLASS" ? "Live wellness class" : "One-to-one session",
+        description:
+          booking.type === "CLASS"
+            ? "Live wellness class"
+            : "One-to-one session",
         order_id: created.razorpayOrderId,
         prefill: { name: user?.name || "", contact: user?.mobile || "" },
-        theme: { color: "#486653" },
+        theme: { color: "#a44f30" },
         handler: async (response) => {
           try {
             await api(`/user/clinic/bookings/${booking.id}/payment/verify`, {
@@ -207,7 +247,10 @@ export default function ClinicExperience({ user, payments, onSignIn, bookingsOpe
       });
       checkout.on("payment.failed", (event) => {
         setBusyId("");
-        setError(event.error?.description || "Payment did not complete. Please try again.");
+        setError(
+          event.error?.description ||
+            "Payment did not complete. Please try again."
+        );
       });
       checkout.open();
     } catch (requestError) {
@@ -228,12 +271,17 @@ export default function ClinicExperience({ user, payments, onSignIn, bookingsOpe
     try {
       await api("/user/clinic/bookings", {
         method: "POST",
-        body: { type: "CONSULTATION", preferredAt: new Date(preferredAt).toISOString() },
+        body: {
+          type: "CONSULTATION",
+          preferredAt: new Date(preferredAt).toISOString(),
+        },
       });
       setRequestOpen(false);
       setPreferredAt("");
       await loadData();
-      onToast("Your session request was sent. The clinic will confirm the time and fee.");
+      onToast(
+        "Your session request was sent. The clinic will confirm the time and fee."
+      );
     } catch (requestError) {
       setError(requestError.message);
     } finally {
@@ -259,9 +307,11 @@ export default function ClinicExperience({ user, payments, onSignIn, bookingsOpe
         await payForBooking(booking);
       } else {
         setBusyId("");
-        onToast(result.emailSent
-          ? "You’re registered. The WhatsApp link is on your dashboard and in your email."
-          : "You’re registered. The WhatsApp link is on your dashboard.");
+        onToast(
+          result.emailSent
+            ? "You’re registered. The WhatsApp link is on your dashboard and in your email."
+            : "You’re registered. The WhatsApp link is on your dashboard."
+        );
       }
     } catch (requestError) {
       setError(requestError.message);
@@ -269,516 +319,633 @@ export default function ClinicExperience({ user, payments, onSignIn, bookingsOpe
     }
   }
 
-  const registeredClassIds = new Set(bookings
-    .filter((booking) => booking.type === "CLASS" && !["DECLINED", "CANCELLED"].includes(booking.status))
-    .map((booking) => booking.classId));
+  const registeredClassIds = new Set(
+    bookings
+      .filter(
+        (booking) =>
+          booking.type === "CLASS" &&
+          !["DECLINED", "CANCELLED"].includes(booking.status)
+      )
+      .map((booking) => booking.classId)
+  );
 
   const isSingleClass = classes.length === 1;
 
   return (
     <>
-      <div className="relative overflow-hidden bg-gradient-to-b from-[#f6f8f3] via-[#eef2ea] to-[#f6f8f3]">
-        {/* Soft ambient background */}
-        <div className="pointer-events-none absolute -left-24 top-10 h-[360px] w-[360px] rounded-full bg-[#8debc2]/20 blur-[110px]" />
-        <div className="pointer-events-none absolute -right-24 top-[40%] h-[420px] w-[420px] rounded-full bg-[#486653]/15 blur-[130px]" />
-        <div className="pointer-events-none absolute bottom-0 left-1/3 h-[300px] w-[300px] rounded-full bg-amber-200/20 blur-[120px]" />
-        <div className="pointer-events-none absolute inset-0 bg-[radial-gradient(#1d2c23_0.8px,transparent_0.8px)] [background-size:30px_30px] opacity-[0.035]" />
+      <div className="relative overflow-hidden bg-[#faf7f2] text-[#1c241e]">
+        {/* Subtle warm editorial grid & ambient stone glow */}
+        <div className="pointer-events-none absolute inset-x-0 top-0 h-px bg-gradient-to-r from-transparent via-[#d8cfc1] to-transparent" />
+        <div className="pointer-events-none absolute -right-32 top-0 h-[440px] w-[440px] rounded-full bg-[#e8dfd1]/60 blur-[120px]" />
+        <div className="pointer-events-none absolute -left-32 bottom-24 h-[380px] w-[380px] rounded-full bg-[#e3d3c3]/50 blur-[120px]" />
 
-        <section id="clinic" className="clinic-experience relative mx-auto max-w-[1440px] scroll-mt-24 px-5 py-16 sm:px-8 lg:px-12 lg:py-24">
-          {/* INTRO */}
-          <div className="clinic-intro">
+        <section
+          id="clinic"
+          className="clinic-experience relative mx-auto max-w-[1400px] scroll-mt-24 px-5 py-16 sm:px-8 lg:px-12 lg:py-24"
+        >
+          {/* EDITORIAL HERO INTRO */}
+          <div className="grid gap-8 border-b border-[#e4dccf] pb-12 lg:grid-cols-[1.35fr_0.85fr] lg:items-end">
             <div>
-              <span className="inline-flex items-center gap-2 rounded-full border border-[#486653]/20 bg-white/70 px-4 py-1.5 text-[11px] font-bold uppercase tracking-[0.2em] text-[#486653] shadow-sm backdrop-blur">
-                <span className="h-1.5 w-1.5 rounded-full bg-[#486653]" />
+              <span className="inline-flex items-center gap-2.5 text-[11px] font-bold uppercase tracking-[0.26em] text-[#a44f30]">
+                <span className="h-px w-8 bg-[#a44f30]" />
                 Care for your whole self
               </span>
-              <h2 className="mt-4 max-w-2xl font-display text-4xl font-semibold leading-[1.08] tracking-[-.05em] text-[#1d2c23] sm:text-5xl lg:text-6xl">
+              <h2 className="mt-4 font-display text-4xl font-semibold leading-[1.06] tracking-[-.04em] text-[#1c241e] sm:text-5xl lg:text-[3.5rem]">
                 A gentler path to{" "}
-                <em className="bg-gradient-to-r from-[#486653] to-[#2fa36b] bg-clip-text pr-1 text-transparent">
+                <em className="font-normal italic text-[#a44f30] underline decoration-[#d9b8a6] decoration-2 underline-offset-8">
                   feeling well.
                 </em>
               </h2>
-              <p className="mt-5 max-w-xl text-sm leading-7 text-[#526358] sm:text-base">
-                Find a little more balance through one-to-one wellbeing sessions, practical two-day live classes, and thoughtful Ayurvedic care.
-              </p>
             </div>
-            <button
-              type="button"
-              className="group inline-flex items-center justify-center gap-2.5 rounded-full bg-[#1d2c23] px-7 py-4 text-sm font-bold text-white shadow-xl shadow-[#1d2c23]/20 transition-all duration-300 hover:-translate-y-0.5 hover:bg-[#486653] active:scale-95"
-              onClick={() => setRequestOpen(true)}
-            >
-              Request a one-to-one session
-              <ArrowRight size={16} className="transition-transform group-hover:translate-x-1" />
-            </button>
+
+            <div className="flex flex-col items-start justify-between gap-5 lg:border-l lg:border-[#e4dccf] lg:pl-8">
+              <p className="text-sm leading-7 text-[#5a6158] sm:text-base">
+                Find a little more balance through one-to-one wellbeing
+                sessions, practical two-day live classes, and thoughtful
+                Ayurvedic care.
+              </p>
+              <div className="flex flex-wrap items-center gap-3">
+                <button
+                  type="button"
+                  className="group inline-flex items-center gap-2.5 rounded-xl bg-[#1c241e] px-6 py-3.5 text-sm font-semibold text-[#faf7f2] shadow-[0_10px_25px_rgba(28,36,30,0.18)] transition-all hover:bg-[#a44f30] active:scale-[0.98]"
+                  onClick={() => setRequestOpen(true)}
+                >
+                  Request a one-to-one session
+                  <ArrowRight
+                    size={16}
+                    className="transition-transform group-hover:translate-x-1"
+                  />
+                </button>
+                {user && (
+                  <button
+                    type="button"
+                    className="inline-flex items-center gap-2 rounded-xl border border-[#d6ccbc] bg-[#fffdf9] px-5 py-3.5 text-sm font-semibold text-[#1c241e] transition-colors hover:border-[#a44f30] hover:text-[#a44f30]"
+                    onClick={onOpenBookings}
+                  >
+                    <CalendarDays size={15} />
+                    My sessions &amp; classes
+                  </button>
+                )}
+              </div>
+            </div>
           </div>
 
-          {/* ONE-TO-ONE BANNER */}
-          <div className="relative mt-10 overflow-hidden rounded-[32px] bg-gradient-to-br from-[#1d2c23] via-[#254033] to-[#486653] p-6 shadow-2xl shadow-[#1d2c23]/25 sm:p-9">
-            <div className="pointer-events-none absolute -right-16 -top-16 h-64 w-64 rounded-full border-[28px] border-white/5" />
-            <div className="pointer-events-none absolute -bottom-20 left-1/3 h-56 w-56 rounded-full bg-[#8debc2]/10 blur-2xl" />
-
-            <div className="relative flex flex-col gap-6 md:flex-row md:items-center">
-              <div className="flex h-16 w-16 shrink-0 items-center justify-center rounded-2xl bg-white/10 text-[#8debc2] ring-1 ring-white/15 backdrop-blur">
-                <CalendarDays size={28} />
-              </div>
-
-              <div className="min-w-0 flex-1">
-                <span className="text-[11px] font-bold uppercase tracking-[0.2em] text-[#8debc2]">
+          {/* ONE-TO-ONE ARCHITECTURAL INVITATION CARD */}
+          <div className="mt-10 grid overflow-hidden rounded-3xl border border-[#2f3931] bg-[#1b231d] text-[#faf7f2] shadow-[0_24px_60px_rgba(27,35,29,0.18)] lg:grid-cols-[1.2fr_1fr]">
+            <div className="flex flex-col justify-between p-7 sm:p-10">
+              <div>
+                <div className="inline-flex items-center gap-2 rounded-lg border border-[#e7b97a]/30 bg-[#e7b97a]/10 px-3 py-1 text-[11px] font-bold uppercase tracking-[0.2em] text-[#e7b97a]">
+                  <CalendarDays size={13} />
                   Private, one-to-one care
-                </span>
-                <h3 className="mt-2 font-display text-2xl font-semibold tracking-[-.03em] text-white sm:text-3xl">
+                </div>
+                <h3 className="mt-5 font-display text-3xl font-semibold leading-tight tracking-[-.03em] text-white sm:text-4xl">
                   Start with a conversation.
                 </h3>
-                <p className="mt-2 max-w-2xl text-sm leading-6 text-[#cfdcd3]">
-                  Send your preferred time and the clinic will confirm availability and the session fee before you pay online.
+                <p className="mt-3 max-w-lg text-sm leading-relaxed text-[#c9cfc8]">
+                  Send your preferred time and the clinic will confirm
+                  availability and the session fee before you pay online.
                 </p>
               </div>
 
-              <button
-                type="button"
-                className="group inline-flex shrink-0 items-center justify-center gap-2 rounded-full bg-[#8debc2] px-7 py-3.5 text-sm font-bold text-[#1d2c23] shadow-lg shadow-black/20 transition-all hover:-translate-y-0.5 hover:bg-white active:scale-95"
-                onClick={() => setRequestOpen(true)}
-              >
-                Request a time
-                <ArrowRight size={15} className="transition-transform group-hover:translate-x-1" />
-              </button>
+              <div className="mt-8">
+                <button
+                  type="button"
+                  className="group inline-flex items-center gap-2.5 rounded-xl bg-[#e7b97a] px-6 py-3.5 text-sm font-bold text-[#1b231d] transition-all hover:bg-[#f2cc96] active:scale-[0.98]"
+                  onClick={() => setRequestOpen(true)}
+                >
+                  Request a time
+                  <ArrowRight
+                    size={15}
+                    className="transition-transform group-hover:translate-x-1"
+                  />
+                </button>
+              </div>
+            </div>
+
+            <div className="border-t border-white/10 bg-[#232d26] p-7 sm:p-10 lg:border-l lg:border-t-0">
+              <p className="text-[11px] font-bold uppercase tracking-[0.22em] text-[#e7b97a]">
+                How private sessions work
+              </p>
+              <ol className="mt-5 space-y-4">
+                <li className="flex items-start gap-4 border-b border-white/10 pb-4">
+                  <span className="font-display text-xl font-semibold text-[#e7b97a]">
+                    01
+                  </span>
+                  <div>
+                    <p className="text-sm font-semibold text-white">
+                      Share your preferred slot
+                    </p>
+                    <p className="mt-0.5 text-xs text-[#b7bfb7]">
+                      Pick a date and time that fits your daily routine.
+                    </p>
+                  </div>
+                </li>
+                <li className="flex items-start gap-4 border-b border-white/10 pb-4">
+                  <span className="font-display text-xl font-semibold text-[#e7b97a]">
+                    02
+                  </span>
+                  <div>
+                    <p className="text-sm font-semibold text-white">
+                      Clinic confirms schedule &amp; fee
+                    </p>
+                    <p className="mt-0.5 text-xs text-[#b7bfb7]">
+                      Reviewed personally before any payment is requested.
+                    </p>
+                  </div>
+                </li>
+                <li className="flex items-start gap-4">
+                  <span className="font-display text-xl font-semibold text-[#e7b97a]">
+                    03
+                  </span>
+                  <div>
+                    <p className="text-sm font-semibold text-white">
+                      Pay securely &amp; join online
+                    </p>
+                    <p className="mt-0.5 text-xs text-[#b7bfb7]">
+                      Receive your session link directly in your dashboard.
+                    </p>
+                  </div>
+                </li>
+              </ol>
             </div>
           </div>
 
-          {/* CLASSES HEADER */}
-          <div className="mt-20 flex flex-wrap items-end justify-between gap-4">
+          {/* UPCOMING LIVE CLASSES HEADER */}
+          <div className="mt-20 flex flex-wrap items-end justify-between gap-4 border-b border-[#e4dccf] pb-5">
             <div>
-              <span className="inline-flex items-center gap-2 text-[11px] font-bold uppercase tracking-[0.2em] text-[#486653]">
-                <span className="h-px w-8 bg-[#486653]" />
+              <span className="inline-flex items-center gap-2 text-[11px] font-bold uppercase tracking-[0.24em] text-[#a44f30]">
+                <span className="h-1.5 w-1.5 rounded-full bg-[#a44f30]" />
                 Learn together
               </span>
-              <h3 className="mt-3 font-display text-3xl font-semibold tracking-[-.04em] text-[#1d2c23] sm:text-4xl">
+              <h3 className="mt-2 font-display text-3xl font-semibold tracking-[-.03em] text-[#1c241e] sm:text-4xl">
                 Upcoming live classes
               </h3>
-              <p className="mt-2 text-sm text-[#526358]">Explore the next class and reserve your place.</p>
             </div>
-            {user && (
-              <button
-                type="button"
-                className="inline-flex items-center gap-2 rounded-full border border-[#486653]/30 bg-white/80 px-5 py-2.5 text-sm font-semibold text-[#1d2c23] shadow-sm backdrop-blur transition-all hover:-translate-y-0.5 hover:border-[#486653] hover:bg-white"
-                onClick={onOpenBookings}
-              >
-                <CalendarDays size={15} className="text-[#486653]" /> My sessions &amp; classes
-              </button>
-            )}
+            <p className="text-sm text-[#5a6158]">
+              Explore the next class and reserve your place.
+            </p>
           </div>
-          <div className="mt-5 h-px w-full bg-gradient-to-r from-[#486653]/40 via-[#486653]/10 to-transparent" />
 
-          {error && <p className="mt-5 rounded-2xl border border-rose-200 bg-rose-50 px-4 py-3 text-sm text-rose-800" role="alert">{error}</p>}
+          {error && (
+            <p
+              className="mt-6 rounded-xl border border-rose-200 bg-rose-50 px-4 py-3 text-sm text-rose-800"
+              role="alert"
+            >
+              {error}
+            </p>
+          )}
 
           {loading ? (
-            <div className="flex justify-center py-14 text-[#486653]"><LoaderCircle className="animate-spin" /></div>
+            <div className="flex justify-center py-16 text-[#a44f30]">
+              <LoaderCircle className="animate-spin" />
+            </div>
           ) : classes.length ? (
-           <div
-  className={
-    isSingleClass
-      ? "mx-auto mt-8 grid max-w-7xl grid-cols-1 gap-6"
-      : classes.length === 2
-      ? "mx-auto mt-8 grid max-w-5xl grid-cols-1 gap-6 md:grid-cols-2"
-      : "mt-8 grid gap-6 md:grid-cols-2 lg:grid-cols-3"
-  }
->
-  {classes.map((clinicClass) => {
-    const existingBooking = bookings.find(
-      (booking) =>
-        booking.classId === clinicClass.id &&
-        !["DECLINED", "CANCELLED"].includes(booking.status)
-    );
-    const registered = registeredClassIds.has(clinicClass.id);
-    const paymentOutstanding =
-      existingBooking &&
-      ["APPROVED", "PAYMENT_PENDING"].includes(existingBooking.status) &&
-      existingBooking.amountPaise > 0;
-    const { headlinePart, subPart } = splitClinicDescription(clinicClass.description);
-
-    if (isSingleClass) {
-      return (
-        <article
-          key={clinicClass.id}
-          className="group/card relative grid grid-cols-1 overflow-hidden rounded-[32px] border border-white/75 bg-gradient-to-br from-white/70 via-white/45 to-[#e5efe8]/45 shadow-[0_20px_50px_rgba(29,44,35,0.12)] ring-1 ring-[#486653]/10 backdrop-blur-2xl transition-all duration-300 hover:-translate-y-1 hover:shadow-[0_28px_60px_rgba(29,44,35,0.18)] lg:grid-cols-[1.05fr_1fr]"
-        >
-          {/* Subtle Glass Sheen Highlight */}
-          <div className="pointer-events-none absolute inset-x-0 top-0 h-px bg-gradient-to-r from-transparent via-white to-transparent opacity-90" />
-
-          {/* LEFT SIDE: Title Pill, Headline Box, Description, Price & CTA */}
-          <div className="relative flex flex-col justify-between p-6 sm:p-8">
-            <div>
-              <span className="inline-flex max-w-full items-center gap-2 rounded-full border border-white/20 bg-[#1d2c23]/80 px-3.5 py-1.5 text-xs font-bold text-white shadow-sm backdrop-blur-md">
-                <span className="relative flex h-2 w-2 shrink-0">
-                  <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-[#8debc2] opacity-75" />
-                  <span className="relative inline-flex h-2 w-2 rounded-full bg-[#8debc2]" />
-                </span>
-                <span className="truncate">
-                  {headlinePart ? clinicClass.title : "Live Clinic Class"}
-                </span>
-              </span>
-
-              <div className="relative mt-4 overflow-hidden rounded-2xl border border-white/15 bg-gradient-to-br from-[#1d2c23]/90 to-[#2c4636]/85 px-5 py-5 shadow-lg backdrop-blur-xl sm:px-6 sm:py-6">
-                <div className="pointer-events-none absolute -right-8 -top-8 h-24 w-24 rounded-full bg-[#8debc2]/15 blur-xl" />
-                <h4 className="relative text-xl font-extrabold leading-snug tracking-tight text-white sm:text-2xl">
-                  {renderTwoToneWords(
-                    headlinePart || clinicClass.title,
-                    "text-[#8debc2] text-[1.06em]",
-                    "single"
-                  )}
-                </h4>
-              </div>
-
-              {subPart && (
-                <p className="mt-4 whitespace-pre-line text-left text-sm font-bold leading-relaxed tracking-tight text-[#1d2c23] sm:text-base">
-                  {renderTwoToneWords(
-                    subPart,
-                    "text-[#486653] text-[1.05em]",
-                    "multi"
-                  )}
-                </p>
-              )}
-            </div>
-
-            <div className="mt-6 flex flex-col gap-4 border-t border-white/60 pt-5 sm:flex-row sm:items-center sm:justify-between">
-              <div className="inline-block self-start rounded-2xl border border-white/75 bg-white/55 px-4 py-2 backdrop-blur-md">
-                <p className="text-[10px] font-bold uppercase tracking-wider text-[#486653]">
-                  {clinicClass.pricePaise ? "Enrollment Fee" : "Complimentary"}
-                </p>
-                <p className="text-2xl font-extrabold leading-tight tracking-tight text-[#1d2c23]">
-                  {clinicClass.pricePaise ? money(clinicClass.pricePaise) : "Free"}
-                </p>
-              </div>
-
-              <button
-                type="button"
-                className={`group/btn inline-flex items-center justify-center gap-2 rounded-full border border-white/25 px-7 py-3.5 text-sm font-bold backdrop-blur-md transition-all focus:outline-none focus:ring-2 focus:ring-offset-2 disabled:cursor-not-allowed sm:w-auto ${
-                  paymentOutstanding
-                    ? "bg-gradient-to-r from-amber-500/95 to-amber-600/95 text-white shadow-lg shadow-amber-600/25 hover:-translate-y-0.5 hover:shadow-xl focus:ring-amber-600 disabled:opacity-60"
-                    : registered
-                    ? "border-[#bfd3c5] bg-[#e2ede5]/80 text-[#2c4736]"
-                    : "bg-gradient-to-r from-[#486653]/95 to-[#2f4a3a]/95 text-white shadow-lg shadow-[#486653]/30 hover:-translate-y-0.5 hover:shadow-xl focus:ring-[#486653] disabled:opacity-50"
-                }`}
-                disabled={
-                  (registered && !paymentOutstanding) ||
-                  busyId === clinicClass.id ||
-                  ((clinicClass.pricePaise > 0 || paymentOutstanding) &&
-                    !payments?.razorpay)
-                }
-                onClick={() =>
-                  paymentOutstanding
-                    ? payForBooking(existingBooking)
-                    : registerForClass(clinicClass)
-                }
-              >
-                {busyId === clinicClass.id || busyId === existingBooking?.id ? (
-                  <LoaderCircle size={15} className="animate-spin" />
-                ) : paymentOutstanding ? (
-                  <>
-                    Complete payment{" "}
-                    <ArrowRight
-                      size={15}
-                      className="transition-transform group-hover/btn:translate-x-1"
-                    />
-                  </>
-                ) : registered ? (
-                  <>
-                    <Check size={15} /> Registered
-                  </>
-                ) : clinicClass.pricePaise > 0 && !payments?.razorpay ? (
-                  <>
-                    <LockKeyhole size={15} /> Payment unavailable
-                  </>
-                ) : (
-                  <>
-                    Reserve a place{" "}
-                    <ArrowRight
-                      size={15}
-                      className="transition-transform group-hover/btn:translate-x-1"
-                    />
-                  </>
-                )}
-              </button>
-            </div>
-          </div>
-
-          {/* RIGHT SIDE: Poster Image & Frosted Glass Schedule Tiles */}
-       <div className="relative aspect-video w-full overflow-hidden rounded-2xl border border-white/70 bg-[#dfe6dc]/70 shadow-md">
-  <div className="relative aspect-video w-full overflow-hidden rounded-2xl border border-white/70 bg-[#dfe6dc]/70 shadow-md">
-  <iframe
-    className="absolute inset-0 h-full w-full"
-    src="https://www.youtube.com/embed/-LnjW7m1t94?autoplay=1&controls=1&rel=0"
-    title={`${clinicClass.title} video`}
-    allow="autoplay; encrypted-media; gyroscope; picture-in-picture; fullscreen"
-    allowFullScreen
-  />
-</div>
-</div>
-        </article>
-      );
-    }
-
-    return (
-      <article
-        key={clinicClass.id}
-        className="group/card relative flex flex-col overflow-hidden rounded-[30px] border border-white/75 bg-gradient-to-br from-white/70 via-white/45 to-[#e5efe8]/45 shadow-[0_20px_50px_rgba(29,44,35,0.10)] ring-1 ring-[#486653]/10 backdrop-blur-2xl transition-all duration-300 hover:-translate-y-1.5 hover:shadow-[0_28px_60px_rgba(29,44,35,0.18)]"
-      >
-        {/* POSTER with glass overlays */}
-        <div className="relative aspect-video w-full overflow-hidden bg-[#dfe6dc]/70">
-          {clinicClass.posterUrl ? (
-            <img
-              className="h-full w-full object-cover transition-transform duration-700 group-hover/card:scale-105"
-              src={clinicClass.posterUrl}
-              alt={`${clinicClass.title} poster`}
-              loading="lazy"
-            />
-          ) : (
-            <div className="flex h-full w-full items-center justify-center bg-gradient-to-br from-[#eff1e9]/80 to-[#cfdccb]/80 text-[#486653]">
-              <BookOpen size={44} />
-            </div>
-          )}
-          <div className="absolute inset-0 bg-gradient-to-t from-[#1d2c23]/75 via-[#1d2c23]/10 to-transparent" />
-
-          {/* Frosted Live pill */}
-          <span className="absolute left-4 top-4 inline-flex max-w-[70%] items-center gap-2 rounded-full border border-white/25 bg-[#1d2c23]/70 px-3.5 py-1.5 text-xs font-bold text-white shadow-md backdrop-blur-md">
-            <span className="relative flex h-2 w-2 shrink-0">
-              <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-[#8debc2] opacity-75" />
-              <span className="relative inline-flex h-2 w-2 rounded-full bg-[#8debc2]" />
-            </span>
-            <span className="truncate">
-              {headlinePart ? clinicClass.title : "Live Clinic Class"}
-            </span>
-          </span>
-
-          {/* Frosted Price chip */}
-          <div className="absolute bottom-4 right-4 rounded-2xl border border-white/80 bg-white/75 px-4 py-2 text-right shadow-lg backdrop-blur-md">
-            <p className="text-[10px] font-bold uppercase tracking-wider text-[#486653]">
-              {clinicClass.pricePaise ? "Enrollment" : "Complimentary"}
-            </p>
-            <p className="text-xl font-extrabold leading-tight tracking-tight text-[#1d2c23]">
-              {clinicClass.pricePaise ? money(clinicClass.pricePaise) : "Free"}
-            </p>
-          </div>
-        </div>
-
-        {/* BODY */}
-        <div className="flex flex-1 flex-col p-5 sm:p-6">
-          {/* Smoked Glass Two-Tone Headline Panel */}
-          <div className="relative overflow-hidden rounded-2xl border border-white/15 bg-gradient-to-br from-[#1d2c23]/90 to-[#2c4636]/85 px-5 py-5 shadow-md backdrop-blur-xl sm:px-6">
-            <div className="pointer-events-none absolute -right-8 -top-8 h-24 w-24 rounded-full bg-[#8debc2]/15 blur-xl" />
-            <h4 className="relative text-lg font-extrabold leading-snug tracking-tight text-white sm:text-xl">
-              {renderTwoToneWords(
-                headlinePart || clinicClass.title,
-                "text-[#8debc2] text-[1.06em]",
-                "single"
-              )}
-            </h4>
-          </div>
-
-          {subPart && (
-            <p className="mt-4 whitespace-pre-line text-center text-xs font-bold leading-relaxed tracking-tight text-[#1d2c23] sm:text-sm">
-              {renderTwoToneWords(
-                subPart,
-                "text-[#486653] text-[1.05em]",
-                "multi"
-              )}
-            </p>
-          )}
-
-          {/* Frosted Glass Info Tiles */}
-          <div className="mt-5 grid grid-cols-2 gap-2.5">
-            <div className="col-span-2 flex items-center gap-3 rounded-2xl border border-white/75 bg-white/60 px-4 py-3 shadow-sm backdrop-blur-md">
-              <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-[#486653]/90 text-white shadow-sm">
-                <CalendarDays size={17} />
-              </span>
-              <div className="min-w-0">
-                <p className="truncate text-sm font-bold leading-tight text-[#1d2c23]">
-                  {formatDate(clinicClass.startsAt)}
-                </p>
-                <p className="mt-0.5 text-[11px] font-medium text-[#526358]">
-                  Scheduled date
-                </p>
-              </div>
-            </div>
-
-            <div className="flex items-center gap-3 rounded-2xl border border-white/75 bg-white/60 px-3.5 py-3 shadow-sm backdrop-blur-md">
-              <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-[#e2ede5]/80 text-[#486653]">
-                <Clock3 size={17} />
-              </span>
-              <div className="min-w-0">
-                <p className="text-xs font-bold leading-tight text-[#1d2c23]">
-                  {formatDuration(clinicClass.durationMinutes)}
-                </p>
-                <p className="mt-0.5 text-[11px] font-medium text-[#526358]">
-                  Duration
-                </p>
-              </div>
-            </div>
-
             <div
-              className={`flex items-center gap-3 rounded-2xl border px-3.5 py-3 shadow-sm backdrop-blur-md ${
-                paymentOutstanding
-                  ? "border-amber-200/80 bg-amber-50/75"
-                  : registered
-                  ? "border-[#bfd3c5]/80 bg-[#e2ede5]/75"
-                  : "border-white/75 bg-white/60"
-              }`}
+              className={
+                isSingleClass
+                  ? "mt-8 grid grid-cols-1 gap-6"
+                  : classes.length === 2
+                  ? "mt-8 grid grid-cols-1 gap-6 md:grid-cols-2"
+                  : "mt-8 grid gap-6 md:grid-cols-2 lg:grid-cols-3"
+              }
             >
-              <span
-                className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-xl ${
-                  paymentOutstanding
-                    ? "bg-amber-500 text-white"
-                    : "bg-[#e2ede5]/80 text-[#486653]"
-                }`}
-              >
-                <Check size={17} />
-              </span>
-              <div className="min-w-0">
-                <p className="text-xs font-bold leading-tight text-[#1d2c23]">
-                  {paymentOutstanding
-                    ? "Payment pending"
-                    : registered
-                    ? "Registered"
-                    : "Open now"}
-                </p>
-                <p className="mt-0.5 text-[11px] font-medium text-[#526358]">
-                  Status
-                </p>
-              </div>
-            </div>
-          </div>
+              {classes.map((clinicClass) => {
+                const existingBooking = bookings.find(
+                  (booking) =>
+                    booking.classId === clinicClass.id &&
+                    !["DECLINED", "CANCELLED"].includes(booking.status)
+                );
+                const registered = registeredClassIds.has(clinicClass.id);
+                const paymentOutstanding =
+                  existingBooking &&
+                  ["APPROVED", "PAYMENT_PENDING"].includes(
+                    existingBooking.status
+                  ) &&
+                  existingBooking.amountPaise > 0;
+                const { headlinePart, subPart } = splitClinicDescription(
+                  clinicClass.description
+                );
 
-          {/* CTA */}
-          <div className="mt-auto pt-6">
-            <button
-              type="button"
-              className={`group/btn inline-flex w-full items-center justify-center gap-2 rounded-full border border-white/25 px-6 py-3.5 text-sm font-bold backdrop-blur-md transition-all focus:outline-none focus:ring-2 focus:ring-offset-2 disabled:cursor-not-allowed ${
-                paymentOutstanding
-                  ? "bg-gradient-to-r from-amber-500/95 to-amber-600/95 text-white shadow-lg shadow-amber-600/25 hover:-translate-y-0.5 hover:shadow-xl focus:ring-amber-600 disabled:opacity-60"
-                  : registered
-                  ? "border-[#bfd3c5] bg-[#e2ede5]/80 text-[#2c4736]"
-                  : "bg-gradient-to-r from-[#486653]/95 to-[#2f4a3a]/95 text-white shadow-lg shadow-[#486653]/30 hover:-translate-y-0.5 hover:shadow-xl focus:ring-[#486653] disabled:opacity-50"
-              }`}
-              disabled={
-                (registered && !paymentOutstanding) ||
-                busyId === clinicClass.id ||
-                ((clinicClass.pricePaise > 0 || paymentOutstanding) &&
-                  !payments?.razorpay)
-              }
-              onClick={() =>
-                paymentOutstanding
-                  ? payForBooking(existingBooking)
-                  : registerForClass(clinicClass)
-              }
-            >
-              {busyId === clinicClass.id || busyId === existingBooking?.id ? (
-                <LoaderCircle size={15} className="animate-spin" />
-              ) : paymentOutstanding ? (
-                <>
-                  Complete payment{" "}
-                  <ArrowRight
-                    size={15}
-                    className="transition-transform group-hover/btn:translate-x-1"
-                  />
-                </>
-              ) : registered ? (
-                <>
-                  <Check size={15} /> Registered
-                </>
-              ) : clinicClass.pricePaise > 0 && !payments?.razorpay ? (
-                <>
-                  <LockKeyhole size={15} /> Payment unavailable
-                </>
-              ) : (
-                <>
-                  Reserve a place{" "}
-                  <ArrowRight
-                    size={15}
-                    className="transition-transform group-hover/btn:translate-x-1"
-                  />
-                </>
-              )}
-            </button>
-          </div>
-        </div>
-      </article>
-    );
-  })}
-</div>
+                if (isSingleClass) {
+                  return (
+                    <article
+                      key={clinicClass.id}
+                      className="grid grid-cols-1 overflow-hidden rounded-3xl border border-[#e0d7c8] bg-[#fffdf9] shadow-[0_18px_50px_rgba(28,36,30,0.07)] lg:grid-cols-[1.08fr_0.92fr]"
+                    >
+                      {/* LEFT COLUMN: Editorial details */}
+                      <div className="flex flex-col justify-between p-7 sm:p-10">
+                        <div>
+                          <div className="flex flex-wrap items-center justify-between gap-2">
+                            <span className="inline-flex items-center gap-2 rounded-md border border-[#d9c3b4] bg-[#f7eee8] px-3 py-1 text-[11px] font-bold uppercase tracking-[0.15em] text-[#a44f30]">
+                              <span className="h-1.5 w-1.5 rounded-full bg-[#a44f30]" />
+                              {headlinePart
+                                ? clinicClass.title
+                                : "Live Clinic Class"}
+                            </span>
+                            <span
+                              className={`text-xs font-semibold ${
+                                paymentOutstanding
+                                  ? "text-amber-700"
+                                  : registered
+                                  ? "text-[#486653]"
+                                  : "text-[#5a6158]"
+                              }`}
+                            >
+                              {paymentOutstanding
+                                ? "● Payment pending"
+                                : registered
+                                ? "● Registered"
+                                : "● Open for enrollment"}
+                            </span>
+                          </div>
+
+                          <h4 className="mt-5 font-display text-2xl font-semibold leading-[1.22] tracking-[-.02em] text-[#1c241e] sm:text-3xl">
+                            {renderTwoToneWords(
+                              headlinePart || clinicClass.title,
+                              "italic text-[#a44f30]",
+                              "single"
+                            )}
+                          </h4>
+
+                          {subPart && (
+                            <p className="mt-4 whitespace-pre-line text-sm leading-7 text-[#4c544d] sm:text-[15px]">
+                              {renderTwoToneWords(
+                                subPart,
+                                "font-semibold text-[#1c241e]",
+                                "multi"
+                              )}
+                            </p>
+                          )}
+
+                          {/* Schedule Strip */}
+                          <div className="mt-7 grid grid-cols-1 gap-3 border-y border-[#ebe4d7] py-4 sm:grid-cols-2">
+                            <div className="flex items-center gap-3">
+                              <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-[#f3ede2] text-[#a44f30]">
+                                <CalendarDays size={17} />
+                              </span>
+                              <div className="min-w-0">
+                                <p className="text-[11px] font-semibold uppercase tracking-wider text-[#7a7f76]">
+                                  Scheduled date
+                                </p>
+                                <p className="truncate text-sm font-semibold text-[#1c241e]">
+                                  {formatDate(clinicClass.startsAt)}
+                                </p>
+                              </div>
+                            </div>
+
+                            <div className="flex items-center gap-3">
+                              <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-[#f3ede2] text-[#486653]">
+                                <Clock3 size={17} />
+                              </span>
+                              <div className="min-w-0">
+                                <p className="text-[11px] font-semibold uppercase tracking-wider text-[#7a7f76]">
+                                  Duration
+                                </p>
+                                <p className="text-sm font-semibold text-[#1c241e]">
+                                  {formatDuration(clinicClass.durationMinutes)}
+                                </p>
+                              </div>
+                            </div>
+                          </div>
+                        </div>
+
+                        {/* Price & Action */}
+                        <div className="mt-7 flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
+                          <div>
+                            <p className="text-[11px] font-bold uppercase tracking-[0.16em] text-[#7a7f76]">
+                              {clinicClass.pricePaise
+                                ? "Enrollment Fee"
+                                : "Complimentary"}
+                            </p>
+                            <p className="mt-0.5 font-display text-3xl font-semibold text-[#1c241e]">
+                              {clinicClass.pricePaise
+                                ? money(clinicClass.pricePaise)
+                                : "Free"}
+                            </p>
+                          </div>
+
+                          <button
+                            type="button"
+                            className={`group inline-flex items-center justify-center gap-2 rounded-xl px-7 py-3.5 text-sm font-semibold transition-all focus:outline-none focus:ring-2 focus:ring-offset-2 disabled:cursor-not-allowed ${
+                              paymentOutstanding
+                                ? "bg-amber-600 text-white shadow-md hover:bg-amber-700 focus:ring-amber-600 disabled:opacity-60"
+                                : registered
+                                ? "border border-[#b9cbbd] bg-[#edf3ee] text-[#2c4736]"
+                                : "bg-[#a44f30] text-white shadow-[0_10px_24px_rgba(164,79,48,0.25)] hover:bg-[#8a4025] focus:ring-[#a44f30] disabled:opacity-50"
+                            }`}
+                            disabled={
+                              (registered && !paymentOutstanding) ||
+                              busyId === clinicClass.id ||
+                              ((clinicClass.pricePaise > 0 ||
+                                paymentOutstanding) &&
+                                !payments?.razorpay)
+                            }
+                            onClick={() =>
+                              paymentOutstanding
+                                ? payForBooking(existingBooking)
+                                : registerForClass(clinicClass)
+                            }
+                          >
+                            {busyId === clinicClass.id ||
+                            busyId === existingBooking?.id ? (
+                              <LoaderCircle size={15} className="animate-spin" />
+                            ) : paymentOutstanding ? (
+                              <>
+                                Complete payment{" "}
+                                <ArrowRight
+                                  size={15}
+                                  className="transition-transform group-hover:translate-x-1"
+                                />
+                              </>
+                            ) : registered ? (
+                              <>
+                                <Check size={15} /> Registered
+                              </>
+                            ) : clinicClass.pricePaise > 0 &&
+                              !payments?.razorpay ? (
+                              <>
+                                <LockKeyhole size={15} /> Payment unavailable
+                              </>
+                            ) : (
+                              <>
+                                Reserve a place{" "}
+                                <ArrowRight
+                                  size={15}
+                                  className="transition-transform group-hover:translate-x-1"
+                                />
+                              </>
+                            )}
+                          </button>
+                        </div>
+                      </div>
+
+                      {/* RIGHT COLUMN: Framed Video Preview */}
+                      <div className="flex flex-col justify-center bg-[#f3ede2] p-5 sm:p-7 lg:border-l lg:border-[#e4dccf]">
+                        <div className="relative aspect-video w-full overflow-hidden rounded-2xl border border-[#d6ccbc] bg-[#1c241e] shadow-md">
+                          <iframe
+                            className="absolute inset-0 h-full w-full"
+                            src="https://www.youtube.com/embed/-LnjW7m1t94?autoplay=1&controls=1&rel=0"
+                            title={`${clinicClass.title} video`}
+                            allow="autoplay; encrypted-media; gyroscope; picture-in-picture; fullscreen"
+                            allowFullScreen
+                          />
+                        </div>
+                        <p className="mt-3 text-center text-xs font-medium tracking-wide text-[#6b6d65]">
+                          Class introduction &amp; overview
+                        </p>
+                      </div>
+                    </article>
+                  );
+                }
+
+                return (
+                  <article
+                    key={clinicClass.id}
+                    className="group flex flex-col overflow-hidden rounded-2xl border border-[#e0d7c8] bg-[#fffdf9] shadow-[0_12px_32px_rgba(28,36,30,0.05)] transition-all duration-300 hover:-translate-y-1 hover:border-[#cbbba4] hover:shadow-[0_20px_44px_rgba(28,36,30,0.1)]"
+                  >
+                    {/* POSTER */}
+                    <div className="relative aspect-video w-full overflow-hidden border-b border-[#e8e0d2] bg-[#ede6d8]">
+                      {clinicClass.posterUrl ? (
+                        <img
+                          className="h-full w-full object-cover transition-transform duration-700 group-hover:scale-105"
+                          src={clinicClass.posterUrl}
+                          alt={`${clinicClass.title} poster`}
+                          loading="lazy"
+                        />
+                      ) : (
+                        <div className="flex h-full w-full items-center justify-center bg-[#f3ede2] text-[#a44f30]">
+                          <BookOpen size={40} />
+                        </div>
+                      )}
+
+                      <span className="absolute left-3.5 top-3.5 inline-flex max-w-[68%] items-center gap-1.5 rounded-md bg-[#1c241e]/90 px-2.5 py-1 text-[11px] font-semibold uppercase tracking-wider text-[#faf7f2]">
+                        <span className="h-1.5 w-1.5 shrink-0 rounded-full bg-[#e7b97a]" />
+                        <span className="truncate">
+                          {headlinePart
+                            ? clinicClass.title
+                            : "Live Clinic Class"}
+                        </span>
+                      </span>
+
+                      <div className="absolute bottom-3 right-3 rounded-lg border border-[#e0d7c8] bg-[#fffdf9]/95 px-3 py-1.5 text-right shadow-sm">
+                        <p className="text-[10px] font-bold uppercase tracking-wider text-[#7a7f76]">
+                          {clinicClass.pricePaise ? "Fee" : "Complimentary"}
+                        </p>
+                        <p className="font-display text-lg font-semibold leading-none text-[#1c241e]">
+                          {clinicClass.pricePaise
+                            ? money(clinicClass.pricePaise)
+                            : "Free"}
+                        </p>
+                      </div>
+                    </div>
+
+                    {/* BODY */}
+                    <div className="flex flex-1 flex-col p-6">
+                      <h4 className="font-display text-xl font-semibold leading-snug tracking-[-.01em] text-[#1c241e]">
+                        {renderTwoToneWords(
+                          headlinePart || clinicClass.title,
+                          "italic text-[#a44f30]",
+                          "single"
+                        )}
+                      </h4>
+
+                      {subPart && (
+                        <p className="mt-3 whitespace-pre-line text-xs leading-relaxed text-[#5a6158] sm:text-sm">
+                          {renderTwoToneWords(
+                            subPart,
+                            "font-semibold text-[#1c241e]",
+                            "multi"
+                          )}
+                        </p>
+                      )}
+
+                      {/* Metadata rows */}
+                      <div className="mt-5 space-y-2.5 border-y border-[#eee7da] py-4 text-xs">
+                        <div className="flex items-center justify-between gap-2">
+                          <span className="inline-flex items-center gap-2 text-[#6f746c]">
+                            <CalendarDays size={14} className="text-[#a44f30]" />
+                            Scheduled
+                          </span>
+                          <span className="font-semibold text-[#1c241e]">
+                            {formatDate(clinicClass.startsAt)}
+                          </span>
+                        </div>
+
+                        <div className="flex items-center justify-between gap-2">
+                          <span className="inline-flex items-center gap-2 text-[#6f746c]">
+                            <Clock3 size={14} className="text-[#486653]" />
+                            Duration
+                          </span>
+                          <span className="font-semibold text-[#1c241e]">
+                            {formatDuration(clinicClass.durationMinutes)}
+                          </span>
+                        </div>
+
+                        <div className="flex items-center justify-between gap-2">
+                          <span className="inline-flex items-center gap-2 text-[#6f746c]">
+                            <Check size={14} className="text-[#486653]" />
+                            Status
+                          </span>
+                          <span
+                            className={`font-semibold ${
+                              paymentOutstanding
+                                ? "text-amber-700"
+                                : registered
+                                ? "text-[#2c4736]"
+                                : "text-[#1c241e]"
+                            }`}
+                          >
+                            {paymentOutstanding
+                              ? "Payment pending"
+                              : registered
+                              ? "Registered"
+                              : "Open now"}
+                          </span>
+                        </div>
+                      </div>
+
+                      {/* CTA */}
+                      <div className="mt-auto pt-5">
+                        <button
+                          type="button"
+                          className={`group/btn inline-flex w-full items-center justify-center gap-2 rounded-xl px-5 py-3 text-sm font-semibold transition-all focus:outline-none focus:ring-2 focus:ring-offset-2 disabled:cursor-not-allowed ${
+                            paymentOutstanding
+                              ? "bg-amber-600 text-white hover:bg-amber-700 focus:ring-amber-600 disabled:opacity-60"
+                              : registered
+                              ? "border border-[#b9cbbd] bg-[#edf3ee] text-[#2c4736]"
+                              : "bg-[#1c241e] text-[#faf7f2] hover:bg-[#a44f30] focus:ring-[#a44f30] disabled:opacity-50"
+                          }`}
+                          disabled={
+                            (registered && !paymentOutstanding) ||
+                            busyId === clinicClass.id ||
+                            ((clinicClass.pricePaise > 0 ||
+                              paymentOutstanding) &&
+                              !payments?.razorpay)
+                          }
+                          onClick={() =>
+                            paymentOutstanding
+                              ? payForBooking(existingBooking)
+                              : registerForClass(clinicClass)
+                          }
+                        >
+                          {busyId === clinicClass.id ||
+                          busyId === existingBooking?.id ? (
+                            <LoaderCircle size={15} className="animate-spin" />
+                          ) : paymentOutstanding ? (
+                            <>
+                              Complete payment{" "}
+                              <ArrowRight
+                                size={15}
+                                className="transition-transform group-hover/btn:translate-x-1"
+                              />
+                            </>
+                          ) : registered ? (
+                            <>
+                              <Check size={15} /> Registered
+                            </>
+                          ) : clinicClass.pricePaise > 0 &&
+                            !payments?.razorpay ? (
+                            <>
+                              <LockKeyhole size={15} /> Payment unavailable
+                            </>
+                          ) : (
+                            <>
+                              Reserve a place{" "}
+                              <ArrowRight
+                                size={15}
+                                className="transition-transform group-hover/btn:translate-x-1"
+                              />
+                            </>
+                          )}
+                        </button>
+                      </div>
+                    </div>
+                  </article>
+                );
+              })}
+            </div>
           ) : (
-            <div className="mx-auto mt-8 flex max-w-xl flex-col items-center rounded-[28px] border-2 border-dashed border-[#bfd3c5] bg-white/60 px-6 py-12 text-center text-[#486653] backdrop-blur">
-              <span className="flex h-14 w-14 items-center justify-center rounded-2xl bg-[#e2ede5]">
-                <BookOpen size={26} />
+            <div className="mt-8 flex flex-col items-center rounded-2xl border border-dashed border-[#d4cab9] bg-[#fffdf9] px-6 py-14 text-center text-[#5a6158]">
+              <span className="flex h-12 w-12 items-center justify-center rounded-xl bg-[#f3ede2] text-[#a44f30]">
+                <BookOpen size={24} />
               </span>
-              <p className="mt-4 text-sm font-bold text-[#1d2c23]">New classes are being planned.</p>
-              <p className="mt-1 text-xs text-[#6b7c71]">Check back soon for upcoming live sessions.</p>
+              <p className="mt-4 text-sm font-semibold text-[#1c241e]">
+                New classes are being planned.
+              </p>
+              <p className="mt-1 text-xs text-[#6f746c]">
+                Check back soon for upcoming live sessions.
+              </p>
             </div>
           )}
 
-          {/* MENTOR CARD */}
-          <div className="mt-24 text-center">
-            <span className="inline-flex items-center gap-2 text-[11px] font-bold uppercase tracking-[0.2em] text-[#486653]">
-              <span className="h-px w-8 bg-[#486653]" />
-              Meet your mentor
-              <span className="h-px w-8 bg-[#486653]" />
-            </span>
-          </div>
-
-          <article className="relative mx-auto mt-6 max-w-4xl overflow-hidden rounded-[36px] bg-gradient-to-br from-[#1d2c23] via-[#243a2e] to-[#486653] shadow-2xl shadow-[#1d2c23]/25">
-            <div className="pointer-events-none absolute -right-20 -top-20 h-72 w-72 rounded-full border-[30px] border-white/5" />
-            <div className="pointer-events-none absolute -bottom-24 -left-16 h-64 w-64 rounded-full bg-[#8debc2]/10 blur-3xl" />
-
-            <div className="relative grid items-center gap-8 px-6 py-9 sm:px-10 md:grid-cols-[auto_1fr] md:gap-12 md:py-12">
-              {/* Photo */}
-              <div className="mx-auto">
-                <div className="rounded-full bg-gradient-to-br from-[#8debc2] via-white to-[#486653] p-[4px] shadow-[0_0_40px_rgba(141,235,194,0.35)]">
-                  <div className="h-44 w-44 overflow-hidden rounded-full border-4 border-[#1d2c23] bg-[#1d2c23] sm:h-52 sm:w-52">
-                    <img
-                      src={Naju}
-                      alt="Mr. Khandekar Najmul Hossain"
-                      className="h-full w-full object-cover object-top"
-                      loading="lazy"
-                    />
+          {/* MENTOR PORTRAIT FEATURE */}
+          <article className="mt-24 overflow-hidden rounded-3xl border border-[#e0d7c8] bg-[#f3ede2] shadow-[0_20px_50px_rgba(28,36,30,0.06)]">
+            <div className="grid items-center md:grid-cols-[0.8fr_1.2fr]">
+              {/* Arched Portrait Frame */}
+              <div className="flex justify-center bg-[#1b231d] px-8 py-10 sm:py-12">
+                <div className="relative w-56 sm:w-64">
+                  <div className="overflow-hidden rounded-t-[140px] rounded-b-2xl border-2 border-[#e7b97a]/60 bg-[#232d26] p-2">
+                    <div className="aspect-[4/5] overflow-hidden rounded-t-[130px] rounded-b-xl">
+                      <img
+                        src={Naju}
+                        alt="Mr. Khandekar Najmul Hossain"
+                        className="h-full w-full object-cover object-top"
+                        loading="lazy"
+                      />
+                    </div>
                   </div>
                 </div>
               </div>
 
-              {/* Details */}
-              <div className="text-center md:text-left">
-                <h3 className="text-xl font-extrabold uppercase tracking-wide text-white sm:text-2xl lg:text-3xl">
+              {/* Mentor Bio & Credentials */}
+              <div className="p-7 sm:p-10 lg:p-12">
+                <span className="inline-flex items-center gap-2 text-[11px] font-bold uppercase tracking-[0.24em] text-[#a44f30]">
+                  <span className="h-px w-6 bg-[#a44f30]" />
+                  Meet your mentor
+                </span>
+
+                <h3 className="mt-3 font-display text-2xl font-semibold uppercase tracking-wide text-[#1c241e] sm:text-3xl">
                   MR. Khandekar Najmul Hossain
                 </h3>
-                <p className="mt-1.5 text-sm font-semibold text-[#8debc2] sm:text-base">
-                  NLP Expert, Mind Therapist, Healing Coch &amp; Holistic Life Mentor
+                <p className="mt-1.5 text-sm font-semibold text-[#a44f30] sm:text-base">
+                  NLP Expert, Mind Therapist, Healing Coch &amp; Holistic Life
+                  Mentor
                 </p>
 
-                <div className="mt-6 grid grid-cols-1 gap-3 sm:grid-cols-2">
-                  <div className="flex items-center gap-3 rounded-2xl border border-white/10 bg-white/10 px-4 py-3.5 text-left backdrop-blur">
-                    <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-[#8debc2]/20 text-[#8debc2]">
-                      <Sparkles size={20} />
+                <div className="mt-7 grid grid-cols-1 gap-3.5 sm:grid-cols-2">
+                  <div className="flex items-center gap-3.5 rounded-2xl border border-[#dfd5c5] bg-[#fffdf9] px-4 py-4">
+                    <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-[#f7eee8] text-[#a44f30]">
+                      <Sparkles size={19} />
                     </span>
-                    <p className="text-sm font-bold leading-snug text-white">
-                      05+ Years
-                      <span className="block text-xs font-medium text-[#cfdcd3]">Experience</span>
-                    </p>
+                    <div>
+                      <p className="font-display text-lg font-semibold leading-none text-[#1c241e]">
+                        05+ Years
+                      </p>
+                      <p className="mt-1 text-xs text-[#6b6d65]">Experience</p>
+                    </div>
                   </div>
 
-                  <div className="flex items-center gap-3 rounded-2xl border border-white/10 bg-white/10 px-4 py-3.5 text-left backdrop-blur">
-                    <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-[#8debc2]/20 text-[#8debc2]">
-                      <Brain size={20} />
+                  <div className="flex items-center gap-3.5 rounded-2xl border border-[#dfd5c5] bg-[#fffdf9] px-4 py-4">
+                    <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-[#eef3ef] text-[#486653]">
+                      <Brain size={19} />
                     </span>
-                    <p className="text-sm font-bold leading-snug text-white">
-                      5000+ Hours
-                      <span className="block text-xs font-medium text-[#cfdcd3]">Research</span>
-                    </p>
+                    <div>
+                      <p className="font-display text-lg font-semibold leading-none text-[#1c241e]">
+                        5000+ Hours
+                      </p>
+                      <p className="mt-1 text-xs text-[#6b6d65]">Research</p>
+                    </div>
                   </div>
                 </div>
 
-                <div className="mt-4 flex items-start gap-3 rounded-2xl border border-[#8debc2]/20 bg-[#8debc2]/10 px-4 py-3.5 text-left">
-                  <Award size={20} className="mt-0.5 shrink-0 text-[#8debc2]" />
-                  <p className="text-xs font-semibold leading-relaxed text-white sm:text-sm">
-                    BSOH (Blessing School of Hypnosys) Certified
-                    Trainer. Founder Of Blessing.
+                <div className="mt-4 flex items-start gap-3 rounded-2xl border border-[#dfd5c5] bg-[#fffdf9] px-4 py-4">
+                  <Award
+                    size={20}
+                    className="mt-0.5 shrink-0 text-[#a44f30]"
+                  />
+                  <p className="text-xs font-medium leading-relaxed text-[#383f39] sm:text-sm">
+                    BSOH (Blessing School of Hypnosys) Certified Trainer.
+                    Founder Of Blessing.
                   </p>
                 </div>
               </div>
@@ -788,20 +955,66 @@ export default function ClinicExperience({ user, payments, onSignIn, bookingsOpe
       </div>
 
       {requestOpen && (
-        <div className="modal-backdrop" onMouseDown={(event) => event.target === event.currentTarget && setRequestOpen(false)}>
-          <section className="modal-card max-w-lg" role="dialog" aria-modal="true" aria-labelledby="session-request-title">
-            <button type="button" className="modal-close" onClick={() => setRequestOpen(false)} aria-label="Close session request"><X size={19} /></button>
+        <div
+          className="modal-backdrop"
+          onMouseDown={(event) =>
+            event.target === event.currentTarget && setRequestOpen(false)
+          }
+        >
+          <section
+            className="modal-card max-w-lg"
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="session-request-title"
+          >
+            <button
+              type="button"
+              className="modal-close"
+              onClick={() => setRequestOpen(false)}
+              aria-label="Close session request"
+            >
+              <X size={19} />
+            </button>
             <span className="eyebrow">ONE-TO-ONE WELLBEING SESSION</span>
-            <h3 id="session-request-title" className="mt-2 font-display text-3xl font-semibold">Request a time</h3>
-            <p className="mt-2 text-sm leading-6 text-muted">Choose a time that suits you. The clinic will confirm the schedule and fee before payment.</p>
+            <h3
+              id="session-request-title"
+              className="mt-2 font-display text-3xl font-semibold"
+            >
+              Request a time
+            </h3>
+            <p className="mt-2 text-sm leading-6 text-muted">
+              Choose a time that suits you. The clinic will confirm the schedule
+              and fee before payment.
+            </p>
             <form className="mt-6 space-y-4" onSubmit={requestSession}>
               <label className="block">
                 <span className="form-label">Preferred date &amp; time</span>
-                <input className="form-input" type="datetime-local" value={preferredAt} min={new Date(Date.now() + 60_000).toISOString().slice(0, 16)} onChange={(event) => setPreferredAt(event.target.value)} required />
+                <input
+                  className="form-input"
+                  type="datetime-local"
+                  value={preferredAt}
+                  min={new Date(Date.now() + 60_000).toISOString().slice(0, 16)}
+                  onChange={(event) => setPreferredAt(event.target.value)}
+                  required
+                />
               </label>
-              {!user && <p className="text-xs text-muted">Sign in with your mobile number to send a request.</p>}
-              <button type="submit" className="button-primary w-full" disabled={requestBusy}>
-                {requestBusy ? <LoaderCircle size={16} className="animate-spin" /> : <>Send request <ArrowRight size={16} /></>}
+              {!user && (
+                <p className="text-xs text-muted">
+                  Sign in with your mobile number to send a request.
+                </p>
+              )}
+              <button
+                type="submit"
+                className="button-primary w-full"
+                disabled={requestBusy}
+              >
+                {requestBusy ? (
+                  <LoaderCircle size={16} className="animate-spin" />
+                ) : (
+                  <>
+                    Send request <ArrowRight size={16} />
+                  </>
+                )}
               </button>
             </form>
           </section>
@@ -809,72 +1022,175 @@ export default function ClinicExperience({ user, payments, onSignIn, bookingsOpe
       )}
 
       {bookingsOpen && user && (
-        <div className="modal-backdrop" onMouseDown={(event) => event.target === event.currentTarget && onCloseBookings()}>
-          <section className="modal-card max-w-2xl" role="dialog" aria-modal="true" aria-labelledby="my-clinic-bookings-title">
-            <button type="button" className="modal-close" onClick={onCloseBookings} aria-label="Close bookings"><X size={19} /></button>
+        <div
+          className="modal-backdrop"
+          onMouseDown={(event) =>
+            event.target === event.currentTarget && onCloseBookings()
+          }
+        >
+          <section
+            className="modal-card max-w-2xl"
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="my-clinic-bookings-title"
+          >
+            <button
+              type="button"
+              className="modal-close"
+              onClick={onCloseBookings}
+              aria-label="Close bookings"
+            >
+              <X size={19} />
+            </button>
             <span className="eyebrow">YOUR BLESSING CLINIC ACCOUNT</span>
-            <h3 id="my-clinic-bookings-title" className="mt-2 font-display text-3xl font-semibold">My sessions &amp; classes</h3>
-            {error && <p className="mt-4 rounded-xl bg-rose-50 px-4 py-3 text-sm text-rose-800" role="alert">{error}</p>}
+            <h3
+              id="my-clinic-bookings-title"
+              className="mt-2 font-display text-3xl font-semibold"
+            >
+              My sessions &amp; classes
+            </h3>
+            {error && (
+              <p
+                className="mt-4 rounded-xl bg-rose-50 px-4 py-3 text-sm text-rose-800"
+                role="alert"
+              >
+                {error}
+              </p>
+            )}
             {!bookings.length ? (
-              <div className="clinic-empty-state mt-6"><CalendarDays size={25} /><p className="mt-3 text-sm">Your requests and registrations will appear here.</p></div>
+              <div className="clinic-empty-state mt-6">
+                <CalendarDays size={25} />
+                <p className="mt-3 text-sm">
+                  Your requests and registrations will appear here.
+                </p>
+              </div>
             ) : (
               <div className="mt-6 max-h-[58vh] space-y-3 overflow-y-auto pr-1">
                 {bookings.map((booking) => {
-                  const title = booking.type === "CLASS" ? booking.clinicClass?.title || "Live class" : "One-to-one session";
-                  const date = booking.type === "CLASS"
-                    ? booking.clinicClass?.startsAt
-                    : booking.scheduledAt || booking.preferredAt;
-                  const joinUrl = booking.type === "CLASS"
-                    ? booking.clinicClass?.whatsappGroupUrl
-                    : booking.accessUrl;
-                  const needsPayment = ["APPROVED", "PAYMENT_PENDING"].includes(booking.status) && booking.amountPaise > 0;
+                  const title =
+                    booking.type === "CLASS"
+                      ? booking.clinicClass?.title || "Live class"
+                      : "One-to-one session";
+                  const date =
+                    booking.type === "CLASS"
+                      ? booking.clinicClass?.startsAt
+                      : booking.scheduledAt || booking.preferredAt;
+                  const joinUrl =
+                    booking.type === "CLASS"
+                      ? booking.clinicClass?.whatsappGroupUrl
+                      : booking.accessUrl;
+                  const needsPayment =
+                    ["APPROVED", "PAYMENT_PENDING"].includes(booking.status) &&
+                    booking.amountPaise > 0;
                   const isDone = ["PAID", "CONFIRMED"].includes(booking.status);
                   return (
                     <article
                       key={booking.id}
-                      className={`rounded-2xl border border-l-4 bg-white p-4 shadow-sm transition-shadow hover:shadow-md ${
+                      className={`rounded-2xl border border-l-4 bg-[#fffdf9] p-4 shadow-sm transition-shadow hover:shadow-md ${
                         needsPayment
-                          ? "border-amber-200 border-l-amber-500"
+                          ? "border-amber-200 border-l-amber-600"
                           : isDone
-                          ? "border-[#dbe4db] border-l-[#486653]"
-                          : "border-line border-l-[#bfd3c5]"
+                          ? "border-[#e0d7c8] border-l-[#a44f30]"
+                          : "border-line border-l-[#cbbba4]"
                       }`}
                     >
                       <div className="flex flex-wrap items-start justify-between gap-3">
                         <div>
-                          <h4 className="font-semibold text-[#1d2c23]">{title}</h4>
-                          {date && <p className="mt-1 text-xs text-muted">{booking.type === "CLASS" ? "Class schedule" : booking.status === "REQUESTED" ? "Preferred time" : "Confirmed time"} · {formatDate(date)}</p>}
+                          <h4 className="font-semibold text-[#1c241e]">
+                            {title}
+                          </h4>
+                          {date && (
+                            <p className="mt-1 text-xs text-muted">
+                              {booking.type === "CLASS"
+                                ? "Class schedule"
+                                : booking.status === "REQUESTED"
+                                ? "Preferred time"
+                                : "Confirmed time"}{" "}
+                              · {formatDate(date)}
+                            </p>
+                          )}
                         </div>
                         <span
-                          className={`rounded-full px-3 py-1 text-[10px] font-bold uppercase tracking-wider ${
+                          className={`rounded-md px-2.5 py-1 text-[10px] font-bold uppercase tracking-wider ${
                             needsPayment
                               ? "bg-amber-100 text-amber-800"
                               : isDone
-                              ? "bg-[#e2ede5] text-[#2c4736]"
-                              : "bg-canvas"
+                              ? "bg-[#f7eee8] text-[#a44f30]"
+                              : "bg-canvas text-[#5a6158]"
                           }`}
                         >
                           {statusLabel(booking.status)}
                         </span>
                       </div>
-                      {(booking.type === "CLASS" || ["APPROVED", "PAYMENT_PENDING", "PAID", "CONFIRMED"].includes(booking.status)) && (
-                        <p className="mt-3 text-sm font-semibold">Fee: {booking.amountPaise === 0 ? "₹0 · Free" : money(booking.amountPaise)}</p>
+                      {(booking.type === "CLASS" ||
+                        [
+                          "APPROVED",
+                          "PAYMENT_PENDING",
+                          "PAID",
+                          "CONFIRMED",
+                        ].includes(booking.status)) && (
+                        <p className="mt-3 text-sm font-semibold text-[#1c241e]">
+                          Fee:{" "}
+                          {booking.amountPaise === 0
+                            ? "₹0 · Free"
+                            : money(booking.amountPaise)}
+                        </p>
                       )}
-                      {booking.status === "REQUESTED" && <p className="mt-2 text-xs text-muted">The clinic will confirm the time and fee.</p>}
-                      {booking.status === "CONFIRMED" && <p className="mt-2 text-xs text-muted">Your session is confirmed. No payment is due.</p>}
-                      {booking.status === "PAID" && <p className="mt-2 text-xs text-muted">Payment received. Your booking is confirmed.</p>}
+                      {booking.status === "REQUESTED" && (
+                        <p className="mt-2 text-xs text-muted">
+                          The clinic will confirm the time and fee.
+                        </p>
+                      )}
+                      {booking.status === "CONFIRMED" && (
+                        <p className="mt-2 text-xs text-muted">
+                          Your session is confirmed. No payment is due.
+                        </p>
+                      )}
+                      {booking.status === "PAID" && (
+                        <p className="mt-2 text-xs text-muted">
+                          Payment received. Your booking is confirmed.
+                        </p>
+                      )}
                       {needsPayment && (
                         <>
-                          <p className="mt-2 text-xs text-muted">Complete payment to confirm your booking.</p>
-                          <button type="button" className="button-primary mt-3" disabled={busyId === booking.id || !payments?.razorpay} onClick={() => payForBooking(booking)}>
-                            {busyId === booking.id ? <LoaderCircle size={15} className="animate-spin" /> : <>Pay securely <ArrowRight size={15} /></>}
+                          <p className="mt-2 text-xs text-muted">
+                            Complete payment to confirm your booking.
+                          </p>
+                          <button
+                            type="button"
+                            className="button-primary mt-3"
+                            disabled={
+                              busyId === booking.id || !payments?.razorpay
+                            }
+                            onClick={() => payForBooking(booking)}
+                          >
+                            {busyId === booking.id ? (
+                              <LoaderCircle size={15} className="animate-spin" />
+                            ) : (
+                              <>
+                                Pay securely <ArrowRight size={15} />
+                              </>
+                            )}
                           </button>
-                          {!payments?.razorpay && <p className="mt-2 text-xs text-muted">Online payment is unavailable right now. Please contact the clinic.</p>}
+                          {!payments?.razorpay && (
+                            <p className="mt-2 text-xs text-muted">
+                              Online payment is unavailable right now. Please
+                              contact the clinic.
+                            </p>
+                          )}
                         </>
                       )}
                       {joinUrl && (
-                        <a className="button-secondary mt-3" href={joinUrl} target="_blank" rel="noreferrer">
-                          <MessageCircle size={15} /> {booking.type === "CLASS" ? "Join WhatsApp group" : "Join session"}
+                        <a
+                          className="button-secondary mt-3"
+                          href={joinUrl}
+                          target="_blank"
+                          rel="noreferrer"
+                        >
+                          <MessageCircle size={15} />{" "}
+                          {booking.type === "CLASS"
+                            ? "Join WhatsApp group"
+                            : "Join session"}
                         </a>
                       )}
                     </article>
